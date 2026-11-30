@@ -320,8 +320,7 @@ function renderBuscador() {
     }
     cont.innerHTML = lista.slice(0, 60).map(({ t, razones, cod, ahora }) => tarjetaTecnico(t, {
         razones, cod, ahora,
-        acciones: `<button class="btn btn-secondary btn-sm" onclick="abrirPerfil('${attr(t.id)}')">🪪 Perfil</button>
-                   <button class="tec-solo-admin btn btn-primary btn-sm" onclick="irACalificar('${attr(t.id)}')">⭐ Calificar</button>`
+        acciones: `<button class="btn btn-secondary btn-sm" onclick="abrirPerfil('${attr(t.id)}')">🪪 Perfil</button>`
     })).join('');
 }
 
@@ -337,7 +336,10 @@ function tarjetaTecnico(t, { razones = [], cod, ahora, acciones = '' } = {}) {
                 <small>${escaparHTML(t.rol)}${t.cargo ? ' · ' + escaparHTML(t.cargo) : ''}${t.area ? ' · ' + escaparHTML(t.area) : ''}${t.linea ? ' · ' + escaparHTML(t.linea) : ''}</small>
                 ${t.supervisor ? `<small>👔 ${escaparHTML(t.supervisor)}</small>` : ''}
             </div>
-            <div class="tt-puntaje" title="Calificación de ingeniería">${pct(t.puntaje)}${variacion}${chip360(t)}</div>
+            ${(() => { const r = r360(t); const f = r ? r.puntajes.final : null;
+                return f != null
+                    ? `<div class="tt-puntaje" title="Final ponderado de la evaluación 360°"><span style="color:${colorNivel(f)}">${pct(f)}</span><small class="tt-puntaje-etq">Final 360°</small></div>`
+                    : `<div class="tt-puntaje" title="Calificación de ingeniería">${pct(t.puntaje)}${variacion}${chip360(t)}</div>`; })()}
         </div>
         ${MOSTRAR_TURNOS ? `<div class="tt-turno">Hoy: ${badgeTurno(cod)} ${ahora ? '<span class="badge badge-realizado">🟢 En turno ahora</span>' : ''}</div>` : ''}
         ${barraAvance(t)}
@@ -383,6 +385,11 @@ document.addEventListener('DOMContentLoaded', () => {
 // ---------------------------------------------------------------
 // PERFILES
 // ---------------------------------------------------------------
+function progreso(t) {
+    const a = hay360() ? avance360(t) : null;
+    const x = a || avance(t);
+    return x.total ? x.hechas / x.total : 0;
+}
 function renderPerfiles() {
     const cont = document.getElementById('perfiles-lista');
     if (!cont || !tec.cargado) return;
@@ -393,8 +400,8 @@ function renderPerfiles() {
     const lista = tec.tecnicos.filter(t => (rol === 'TODOS' || t.rol === rol) && (area === 'TODAS' || (t.area || '') === area) &&
         (!q || normalizarTexto([t.nombre, t.rol, t.linea, t.cargo, t.area, t.supervisor, ...(t.especialidades || [])].join(' ')).includes(q)))
         .sort((a, b) => (b.activo !== false) - (a.activo !== false)
-            || (orden === 'puntaje' ? (b.puntaje ?? -1) - (a.puntaje ?? -1) : 0)
-            || (orden === 'pendientes' ? avance(a).hechas / (avance(a).total || 1) - avance(b).hechas / (avance(b).total || 1) : 0)
+            || (orden === 'puntaje' ? (puntajeVista(b) ?? -1) - (puntajeVista(a) ?? -1) : 0)
+            || (orden === 'pendientes' ? progreso(a) - progreso(b) : 0)
             || a.nombre.localeCompare(b.nombre, 'es'));
     // Agrupados por especialidad
     const grupos = {};
@@ -404,8 +411,7 @@ function renderPerfiles() {
         <div class="grupo-rol">
             <div class="grupo-rol-titulo">${ICONO_ROL[r] || '👤'} ${escaparHTML(r)} <span>${grupos[r].length}</span></div>
             <div class="tarjetas-tecnicos">${grupos[r].map(t => tarjetaTecnico(t, {
-                acciones: `<button class="tec-solo-admin btn btn-primary btn-sm" onclick="irACalificar('${attr(t.id)}')">⭐ Calificar</button>
-                           <button class="btn btn-secondary btn-sm" onclick="abrirPerfil('${attr(t.id)}')">${soloLecturaTec() ? '🪪 Ver perfil' : '✏️ Perfil'}</button>${t.activo === false ? ' <span class="badge badge-gris">Inactivo</span>' : ''}`
+                acciones: `<button class="btn btn-secondary btn-sm" onclick="abrirPerfil('${attr(t.id)}')">${soloLecturaTec() ? '🪪 Ver perfil' : '✏️ Perfil'}</button>${t.activo === false ? ' <span class="badge badge-gris">Inactivo</span>' : ''}`
             })).join('')}</div>
         </div>`).join('') : `<div class="vacio">${tec.tecnicos.length ? 'Ningún técnico coincide.' : 'Aún no hay técnicos. Usa <strong>➕ Nuevo técnico</strong> para crear el primero: nombre, especialidad y listo, después lo calificas en ⭐ Calificar.'}</div>`;
 }
@@ -949,7 +955,21 @@ function avance(t) {
     const hechas = habs.filter(h => Number((t.niveles || {})[h.id]) > 0).length;
     return { hechas, total: habs.length };
 }
+// Avance de la evaluación 360° de un técnico: evaluaciones respondidas de las asignadas (o fuentes con resultado)
+function avance360(t) {
+    const r = r360(t);
+    if (!r) return null;
+    const sols = (r.solicitudes || []).filter(s => s.estado !== 'anulada');
+    if (sols.length) return { hechas: sols.filter(s => s.estado === 'respondida').length, total: sols.length, texto: 'evaluaciones respondidas' };
+    return { hechas: ['auto', 'par', 'supervisor', 'ingenieria'].filter(k => r.puntajes[k] != null).length, total: 4, texto: 'fuentes con resultado' };
+}
+function colorNivel(p) { return p == null ? '#64748b' : p < 0.5 ? '#ef4444' : p < 0.7 ? '#f59e0b' : p < 0.85 ? '#84cc16' : '#10b981'; }
 function barraAvance(t) {
+    const r = r360(t);
+    if (r && r.puntajes.final != null) {
+        const f = r.puntajes.final, a = avance360(t);
+        return `<div class="tt-avance" title="Final ponderado 360°: ${pct(f)} · ${a.hechas} de ${a.total} ${a.texto}"><div><span style="width:${Math.round(f * 100)}%; background:${colorNivel(f)}"></span></div><small>${a.hechas}/${a.total} ${a.texto}</small></div>`;
+    }
     const a = avance(t);
     const p = a.total ? Math.round(a.hechas / a.total * 100) : 0;
     return `<div class="tt-avance" title="Acciones calificadas este semestre"><div><span style="width:${p}%"></span></div><small>${a.hechas}/${a.total} calificadas</small></div>`;
@@ -967,6 +987,17 @@ function renderKpisTecnicos() {
     if (!cont || !tec.cargado) return;
     document.getElementById('tec-periodo').textContent = tec.periodoActual || '';
     const activos = tec.tecnicos.filter(t => t.activo !== false);
+    if (hay360()) {
+        const finales = activos.map(t => { const r = r360(t); return r ? r.puntajes.final : null; }).filter(v => v != null);
+        const completos = activos.filter(t => { const a = avance360(t); return a && a.total && a.hechas === a.total; }).length;
+        const prom = finales.length ? finales.reduce((s, v) => s + v, 0) / finales.length : null;
+        cont.innerHTML = `
+            <div><span>${activos.length}</span>Técnicos</div>
+            <div><span>${completos}</span>360° completos</div>
+            <div><span>${pct(prom)}</span>Promedio final 360°</div>`;
+        renderPortada();
+        return;
+    }
     const completos = activos.filter(t => { const a = avance(t); return a.total && a.hechas === a.total; }).length;
     const conPuntaje = activos.filter(t => t.puntaje != null);
     const prom = conPuntaje.length ? conPuntaje.reduce((s, t) => s + t.puntaje, 0) / conPuntaje.length : null;
