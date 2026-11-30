@@ -438,6 +438,8 @@ function abrirPerfil(id) {
     document.getElementById('perfil-area').value = t ? t.area || '' : (filtroArea('perfiles-area') !== 'TODAS' ? filtroArea('perfiles-area') : '');
     document.getElementById('perfil-supervisor').value = t ? t.supervisor || '' : '';
     document.getElementById('perfil-supervisor-correo').value = t ? t.supervisorCorreo || '' : '';
+    document.getElementById('perfil-jefe').value = t ? t.jefe || '' : 'Marcela Acosta';
+    document.getElementById('perfil-jefe-correo').value = t ? t.jefeCorreo || '' : 'marcela.m.acosta1@kcc.com';
     document.getElementById('perfil-activo').value = t && t.activo === false ? 'false' : 'true';
     document.getElementById('perfil-periodo').textContent = tec.periodoActual;
     document.getElementById('perfil-eliminar').style.display = t ? '' : 'none';
@@ -476,7 +478,7 @@ function abrirPerfil(id) {
     renderNivelesPerfil();
     const lectura = soloLecturaTec();
     document.querySelectorAll('#modal-perfil input, #modal-perfil select, #modal-perfil textarea').forEach(e => { e.disabled = lectura; });
-    ['perfil-telefono', 'perfil-correo', 'perfil-supervisor-correo', 'perfil-notas'].forEach(id => {
+    ['perfil-telefono', 'perfil-correo', 'perfil-supervisor-correo', 'perfil-jefe-correo', 'perfil-notas'].forEach(id => {
         const g = document.getElementById(id)?.closest('.form-group'); if (g) g.style.display = lectura ? 'none' : '';
     });
     if (lectura) document.getElementById('perfil-eliminar').style.display = 'none';
@@ -519,6 +521,8 @@ async function guardarPerfil(e) {
         area: document.getElementById('perfil-area').value,
         supervisor: document.getElementById('perfil-supervisor').value,
         supervisorCorreo: document.getElementById('perfil-supervisor-correo').value,
+        jefe: document.getElementById('perfil-jefe').value,
+        jefeCorreo: document.getElementById('perfil-jefe-correo').value,
         activo: document.getElementById('perfil-activo').value === 'true',
         niveles: perfilNiveles,
         usuario: usuarioActual.nombre

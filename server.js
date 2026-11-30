@@ -1565,6 +1565,12 @@ async function arrancar() {
     {
         const T = require('./lib/tecnicos');
         const d = docs.obtener('tecnicos');
+        // Una sola vez: Marcela Acosta como jefe de mantenimiento en todos los perfiles
+        if (!d.jefeV1) {
+            for (const t of d.tecnicos || []) if (!t.jefe) { t.jefe = T.JEFE_DEFECTO.nombre; t.jefeCorreo = T.JEFE_DEFECTO.correo; }
+            d.jefeV1 = true;
+            await docs.guardar('tecnicos', d);
+        }
         if (!d.enunciadosV2) {
             const def = Object.fromEntries(T.habilidadesPorDefecto().map(h => [h.id, h]));
             let n = 0;
