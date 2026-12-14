@@ -954,11 +954,13 @@ function renderArchivos() {
                             ${acr.fechaACR ? `<span>📅 ${escaparHTML(acr.fechaACR)}</span>` : ''}
                             <span>✅ ${cerradas}/${tareas.length} tareas</span>
                             <span>${origen}${acr.fechaSubida ? ' · ' + escaparHTML(acr.fechaSubida) : ''}</span>
+                            ${acr.origen === 'app' ? `<span title="${acr.sharepoint && acr.sharepoint.confirmado ? 'Guardado: ' + escaparHTML(acr.sharepoint.confirmado) : acr.sharepoint ? 'Enviado: ' + escaparHTML(acr.sharepoint.encolado) : ''}">${acr.sharepoint && acr.sharepoint.confirmado ? '☁️ En SharePoint' : acr.sharepoint ? '⏳ Enviado a SharePoint' : '⚠️ Sin copia en SharePoint'}</span>` : ''}
                         </div>
                     </div>
                     <div class="archivo-acciones">
                         <button class="btn btn-secondary btn-sm" onclick="abrirModalAnalisis('${acr.id}')">🔍 Ver detalle</button>
-                        ${acr.origen === 'app' ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none" href="/api/acr-form/excel?id=${encodeURIComponent(acr.id)}">⬇️ Excel</a>` : ''}
+                        ${acr.origen === 'app' ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none" href="/api/acr-form/excel?id=${encodeURIComponent(acr.id)}">⬇️ Excel</a>
+                        <button class="btn btn-secondary btn-sm" title="Volver a guardar el Excel en la carpeta de la línea en SharePoint" onclick="enviarACRaSharePoint('${acr.id}')">📤 SharePoint</button>` : ''}
                         <button class="btn btn-danger btn-sm" onclick="eliminarACR('${acr.id}')">🗑️ Eliminar</button>
                     </div>
                 </div>`;

@@ -861,6 +861,7 @@ function renderEstadoPowerAutomate() {
             ${reciente ? '🟢 Flujo de Power Automate conectado' : '🟡 El flujo de Power Automate no ha revisado la app en los últimos 30 minutos (si no está creado, los correos no salen)'}
         </div>
         <div>Última revisión del flujo: <strong>${escaparHTML(fecha(pa.ultimaLecturaEnvios))}</strong></div>
+        <div>Flujo de Excel a SharePoint: <strong>${pa.ultimaLecturaArchivos ? escaparHTML(fecha(pa.ultimaLecturaArchivos)) : 'aún no conectado'}</strong></div>
         <div>Último correo automático: <strong>${escaparHTML(st.ultimoRecordatorio ? fechaTxt(st.ultimoRecordatorio) : 'aún no')}</strong></div>
         ${(pa.ultimosEnvios || []).length ? `<div style="margin-top: 8px;">Correos en cola (últimas 24 h: <b>${pa.enviosHoy || 0}</b>):</div><ul style="margin: 4px 0 0 18px; max-height: 260px; overflow-y: auto;">${pa.ultimosEnvios.map(e => `<li>${e.espera ? '⏳ ' : ''}${escaparHTML(fecha(e.fecha))} → ${escaparHTML((e.para || []).join(', '))}: ${escaparHTML(e.asunto)}</li>`).join('')}</ul>` : ''}`;
 }

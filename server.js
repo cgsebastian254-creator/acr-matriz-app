@@ -404,7 +404,7 @@ function paginaLogin(mensaje, opciones = {}) {
 
 // Rutas que no necesitan sesión: la página de ingreso, lo que el navegador
 // necesita para instalar la app, y las que usan su propia clave (agente / Power Automate)
-const RUTAS_PUBLICAS = new Set(['/feeds/envios.xml', '/feeds/alertas.xml', '/login', '/login/codigo', '/login/verificar', '/login/estado', '/logout', '/manifest.json', '/arbex_logo.png', '/healthz']);
+const RUTAS_PUBLICAS = new Set(['/feeds/envios.xml', '/feeds/archivos-acr.xml', '/feeds/alertas.xml', '/login', '/login/codigo', '/login/verificar', '/login/estado', '/logout', '/manifest.json', '/arbex_logo.png', '/healthz']);
 const RUTAS_CON_TOKEN = new Set(['/api/acrs/push', '/api/state/sync', '/api/alerts/result', '/api/acrs/sharepoint', '/api/acrs/sharepoint-delete']);
 
 // ---------------------------------------------------------------
@@ -595,6 +595,12 @@ function procesarExcelACR(buffer, nombre, linea, usuario, origen) {
 
         const existing = readJson(DATA_FILE);
         const deApp = existing.find(a => a.origen === 'app' && sameAcr(a, nuevo));
+        if (deApp) {
+            // Llegó de vuelta desde SharePoint: confirma que la copia quedó guardada
+            deApp.sharepoint = { ...(deApp.sharepoint || {}), confirmado: ahoraTexto(), carpeta: linea };
+            writeJson(DATA_FILE, existing);
+            broadcastEvent({ type: 'data_updated', acrs: existing, user: 'SharePoint', message: `El Excel de '${deApp.codigoACR}' quedó guardado en SharePoint.` });
+        }
         if (deApp) return { status: 200, body: { success: true, ignorado: true, motivo: 'Este ACR se creó en la app; la app es la fuente de sus datos.', acr: { id: deApp.id, codigoACR: deApp.codigoACR } } };
         const reemplaza = existing.some(a => sameAcr(a, nuevo));
         const incoming = reemplaza
@@ -752,6 +758,7 @@ function estadoPowerAutomate() {
     return {
         ultimaLecturaEnvios: feedLecturas.envios ? new Date(feedLecturas.envios).toISOString() : null,
         ultimaLecturaReporte: feedLecturas.alertas ? new Date(feedLecturas.alertas).toISOString() : null,
+        ultimaLecturaArchivos: feedLecturas.archivos ? new Date(feedLecturas.archivos).toISOString() : null,
         enviosHoy: colaEnvios.filter(e => Date.now() - new Date(e.fecha).getTime() < 86400000).length,
         ultimosEnvios: colaEnvios.slice(0, 60).map(e => ({ fecha: e.fecha, para: e.para, asunto: e.asunto, espera: new Date(e.fecha).getTime() > Date.now() }))
     };
@@ -918,6 +925,17 @@ const server = http.createServer((req, res) => {
         res.writeHead(400); res.end(); return;
     }
 
+    // Excel de los ACR creados en la app, para que Power Automate los guarde en la carpeta de su línea en SharePoint
+    if (pathname === '/feeds/archivos-acr.xml' && req.method === 'GET') {
+        if (!FEED_TOKEN || !igualSeguro(parsedUrl.searchParams.get('token') || '', FEED_TOKEN)) {
+            res.writeHead(401, { 'Content-Type': 'text/plain' }); res.end('No autorizado'); return;
+        }
+        feedLecturas.archivos = Date.now();
+        const items = acrApp().feedArchivos().map(a => ({ id: a.id, titulo: a.nombre, html: a.base64, fecha: a.fecha, para: [a.linea] }));
+        res.writeHead(200, { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(rss('Archivos de ACR para SharePoint', items, req));
+        return;
+    }
     if ((pathname === '/feeds/envios.xml' || pathname === '/feeds/alertas.xml') && req.method === 'GET') {
         if (!FEED_TOKEN || !igualSeguro(parsedUrl.searchParams.get('token') || '', FEED_TOKEN)) {
             res.writeHead(401, { 'Content-Type': 'text/plain' }); res.end('No autorizado'); return;
@@ -1620,6 +1638,7 @@ async function arrancar() {
     }
     await docs.cargar('presupuesto', () => ({ estado: null }));
     await docs.cargar('acr_app', () => ({}));
+    await docs.cargar('acr_archivos', () => ({ cola: [] }));
     acrApp().iniciar();
     await docs.cargar('evaluacion360', () => ({ campanas: [], solicitudes: [] }));
     await docs.cargar('correos_acr', () => ({ ids: [], registro: [], inicializado: false }));

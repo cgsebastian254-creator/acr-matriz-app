@@ -231,3 +231,13 @@ function badgeTipoTarea(t) {
     if (t.tipo === 'Accion Correctiva') return '<span class="badge badge-correctiva">🔧 Correctiva</span>';
     return '<span class="badge badge-preventiva">🛡️ Preventiva</span>';
 }
+
+async function enviarACRaSharePoint(acrId) {
+    if (!confirm('¿Guardar otra vez el Excel de este ACR en la carpeta de su línea en SharePoint?')) return;
+    try {
+        const r = await fetch('/api/acr-form/sharepoint', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acrId }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'No se pudo enviar.');
+        alert('📤 Listo. Power Automate lo guarda en SharePoint en unos minutos.');
+    } catch (e) { alert('❌ ' + e.message); }
+}
