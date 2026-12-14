@@ -244,7 +244,7 @@ function renderDashboard() {
             } else if (tarea.estado === 'Vencido') {
                 tareasVencidas++;
                 tareasPendientesGlobales.push({ acr, tarea });
-            } else if (tarea.estado === 'En Proceso' || tarea.estado === 'Pendiente') {
+            } else if (tarea.estado === 'En Proceso' || tarea.estado === 'Pendiente' || tarea.estado === 'Por verificar') {
                 tareasEnProceso++;
                 tareasPendientesGlobales.push({ acr, tarea });
             }
@@ -307,10 +307,9 @@ function renderDashboard() {
             let badgeClass = 'badge-pendiente';
             if (tarea.estado === 'Vencido') badgeClass = 'badge-vencido';
             else if (tarea.estado === 'En Proceso') badgeClass = 'badge-en-proceso';
+            else if (tarea.estado === 'Por verificar') badgeClass = 'badge-por-verificar';
 
-            let badgeTipo = tarea.tipo === 'Accion Inmediata' 
-                ? '<span class="badge badge-inmediata">⚡ Inmediata</span>' 
-                : '<span class="badge badge-preventiva">🛡️ Preventiva</span>';
+            let badgeTipo = badgeTipoTarea(tarea);
 
             criticalTbody.innerHTML += `
                 <tr>
@@ -363,11 +362,10 @@ function filtrarMatriz() {
             let badgeClass = 'badge-pendiente';
             if (tarea.estado === 'Vencido') badgeClass = 'badge-vencido';
             else if (tarea.estado === 'En Proceso') badgeClass = 'badge-en-proceso';
+            else if (tarea.estado === 'Por verificar') badgeClass = 'badge-por-verificar';
             else if (tarea.estado === 'Realizado') badgeClass = 'badge-realizado';
 
-            let badgeTipo = tarea.tipo === 'Accion Inmediata' 
-                ? '<span class="badge badge-inmediata">⚡ Inmediata</span>' 
-                : '<span class="badge badge-preventiva">🛡️ Preventiva</span>';
+            let badgeTipo = badgeTipoTarea(tarea);
 
             tbody.innerHTML += `
                 <tr>
@@ -384,6 +382,7 @@ function filtrarMatriz() {
                             onclick="abrirModalTarea('${acr.id}', '${tarea.idTarea}', '${tarea.descripcion.replace(/'/g, "\\'")}', '${tarea.estado}', '${(tarea.observaciones || '').replace(/'/g, "\\'")}')">
                             ✏️ Editar
                         </button>
+                        ${tarea.token ? `<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;" title="Reenviar el correo al responsable" onclick="reenviarTareaACR('${acr.id}', '${tarea.idTarea}')">📧</button>` : ''}
                     </td>
                 </tr>
             `;
@@ -943,7 +942,7 @@ function renderArchivos() {
         const filas = archivos.map(acr => {
             const tareas = acr.tareas || [];
             const cerradas = tareas.filter(t => t.estado === 'Realizado').length;
-            const origen = acr.origen === 'sharepoint' ? '☁️ SharePoint' : acr.origen === 'web' ? '⬆️ Subido a mano' : '📁 Carga inicial';
+            const origen = acr.origen === 'app' ? `📝 Creado en la app${acr.creadoPor ? ' por ' + escaparHTML(acr.creadoPor.nombre) : ''}` : acr.origen === 'sharepoint' ? '☁️ SharePoint' : acr.origen === 'web' ? '⬆️ Subido a mano' : '📁 Carga inicial';
             return `
                 <div class="archivo-fila">
                     <div class="archivo-icono">📄</div>
@@ -959,6 +958,7 @@ function renderArchivos() {
                     </div>
                     <div class="archivo-acciones">
                         <button class="btn btn-secondary btn-sm" onclick="abrirModalAnalisis('${acr.id}')">🔍 Ver detalle</button>
+                        ${acr.origen === 'app' ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none" href="/api/acr-form/excel?id=${encodeURIComponent(acr.id)}">⬇️ Excel</a>` : ''}
                         <button class="btn btn-danger btn-sm" onclick="eliminarACR('${acr.id}')">🗑️ Eliminar</button>
                     </div>
                 </div>`;
@@ -1063,6 +1063,13 @@ function abrirModalAnalisis(id) {
         ${bloque('3. Causas potenciales', lista(acr.causasPotenciales))}
         ${bloque('4. Análisis 5 ¿Por qué?', porques)}
         ${bloque('6. Causa raíz', causa)}
+        ${acr.origen === 'app' ? bloque('Acciones y seguimiento', (acr.tareas || []).map(t => `
+            <div class="acr-seg">
+                <div>${badgeTipoTarea(t)} <span class="badge ${t.estado === 'Realizado' ? 'badge-realizado' : t.estado === 'Por verificar' ? 'badge-por-verificar' : 'badge-pendiente'}">${escaparHTML(t.estado)}</span> <strong>${escaparHTML(t.descripcion)}</strong></div>
+                <div class="acr-seg-meta">👤 ${escaparHTML(t.responsable)} · 📅 ${escaparHTML(t.fechaCompromiso)}${t.ordenSAP ? ' · OT ' + escaparHTML(t.ordenSAP) : ''}</div>
+                ${(t.historial || []).length ? `<ul class="acr-seg-hist">${t.historial.slice(0, 8).map(h => `<li><span>${escaparHTML(h.fecha)}</span> ${escaparHTML(h.usuario)}: ${escaparHTML(h.accion)}</li>`).join('')}</ul>` : ''}
+            </div>`).join('')) : ''}
+        ${acr.origen === 'app' ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none; margin-bottom: 10px; display: inline-block;" href="/api/acr-form/excel?id=${encodeURIComponent(acr.id)}">⬇️ Descargar Excel (plantilla estándar)</a>` : ''}
         <div style="font-size: 12px; color: var(--text-muted);">Archivo: ${escaparHTML(acr.archivoOrigen || acr.codigoACR || '')}</div>
     `;
     document.getElementById('modal-analisis').classList.add('active');

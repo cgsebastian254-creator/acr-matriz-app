@@ -456,6 +456,10 @@ function syncAllExcelFiles() {
             }
         }
 
+        // Los ACR creados en la app (o subidos por la web) no vienen de la carpeta: se conservan
+        for (const a of existingACRs) {
+            if (['app', 'web', 'sharepoint'].includes(a.origen) && !parsedACRs.some(p => p.archivoOrigen === a.archivoOrigen)) parsedACRs.push(a);
+        }
         fs.mkdirSync(path.dirname(LOCAL_DATA_FILE), { recursive: true });
         fs.writeFileSync(LOCAL_DATA_FILE, JSON.stringify(parsedACRs, null, 2), 'utf8');
         console.log(`✅ Base de datos acrs.json actualizada con ${parsedACRs.length} ACRs de Excel.`);

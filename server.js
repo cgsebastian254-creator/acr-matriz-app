@@ -6,6 +6,7 @@ const storage = require('./storage');
 const docs = require('./lib/docs');
 const rutasExtra = require('./lib/rutas');
 const ev360 = require('./lib/evaluacion360');
+const acrAppMod = require('./lib/acrApp');
 const { crearNotificador } = require('./lib/notificaciones');
 
 const PORT = process.env.PORT || 3000;
@@ -593,6 +594,8 @@ function procesarExcelACR(buffer, nombre, linea, usuario, origen) {
         delete nuevo.rutaCompleta;
 
         const existing = readJson(DATA_FILE);
+        const deApp = existing.find(a => a.origen === 'app' && sameAcr(a, nuevo));
+        if (deApp) return { status: 200, body: { success: true, ignorado: true, motivo: 'Este ACR se creó en la app; la app es la fuente de sus datos.', acr: { id: deApp.id, codigoACR: deApp.codigoACR } } };
         const reemplaza = existing.some(a => sameAcr(a, nuevo));
         const incoming = reemplaza
             ? existing.map(a => (sameAcr(a, nuevo) ? nuevo : a))
@@ -614,7 +617,8 @@ function eliminarACRPorArchivo(nombre, usuario = 'SharePoint') {
     if (!base) return false;
     const sinExt = base.replace(/\.(xlsx|xlsm|xls)$/i, '');
     const acrs = readJson(DATA_FILE);
-    const quedan = acrs.filter(a => a.archivoOrigen !== base && a.codigoACR !== sinExt);
+    // Los ACR creados en la app no se borran porque se borre su copia en SharePoint
+    const quedan = acrs.filter(a => a.origen === 'app' || (a.archivoOrigen !== base && a.codigoACR !== sinExt));
     if (quedan.length === acrs.length) return false;
     writeJson(DATA_FILE, quedan);
     broadcastEvent({ type: 'data_updated', acrs: quedan, user: usuario, message: `Se eliminó el ACR '${sinExt}' (se borró de SharePoint).` });
@@ -753,6 +757,19 @@ function estadoPowerAutomate() {
     };
 }
 // Un correo automático (recordatorio, aviso de no realizado o prueba)
+// ACR creados desde el formulario de la app (lib/acrApp.js)
+let _acrApp = null;
+function acrApp() {
+    if (!_acrApp) _acrApp = acrAppMod.crear({
+        readAcrs: () => readJson(DATA_FILE),
+        writeAcrs: lista => writeJson(DATA_FILE, lista),
+        sendJson, readBody, broadcastEvent, enviarNotificacion, docs, nombreDesdeCorreo,
+        urlPublica: () => urlPublica(),
+        correoPermitido: correo => LOGIN_DOMAINS.includes(String(correo).split('@')[1] || ''),
+        jefe: () => require('./lib/tecnicos').JEFE_DEFECTO
+    });
+    return _acrApp;
+}
 async function enviarNotificacion({ para, cc, asunto, html, motivo }) {
     if (ALERTAS_VIA === 'powerautomate') {
         await encolarEnvio({ para, cc, asunto, html, solicitadoPor: motivo || 'automático' });
@@ -1043,6 +1060,8 @@ const server = http.createServer((req, res) => {
         res.end();
         return;
     }
+    // Tareas de ACR creados en la app: el responsable y el ingeniero entran con su enlace personal
+    if ((pathname.startsWith('/tarea/') || pathname.startsWith('/verificar/')) && acrApp().manejarPublico(req, res, pathname)) return;
     // Cuestionario de evaluación 360°: se abre con el enlace personal, sin iniciar sesión
     if (pathname.startsWith('/evaluar/') && ev360.manejarPublico(req, res, pathname, { readBody, sendJson, broadcastEvent, datosTecnicos: rutasExtra.datosTecnicos })) return;
     const sesion = leerSesion(req);
@@ -1113,6 +1132,7 @@ const server = http.createServer((req, res) => {
     }
 
     if (sesion && sesion.correo && !sesion.nombre) sesion.nombre = nombreDesdeCorreo(sesion.correo);
+    if (pathname.startsWith('/api/acr-form/') && acrApp().manejar(req, res, pathname, sesion)) return;
     if (pathname.startsWith('/api/360') && ev360.manejar(req, res, pathname, parsedUrl, sesion, {
         sendJson, readBody, broadcastEvent, enviarNotificacion, urlPublica: () => urlPublica(req), datosTecnicos: rutasExtra.datosTecnicos
     })) return;
@@ -1182,7 +1202,7 @@ const server = http.createServer((req, res) => {
                 const merged = mergeAcrs(incoming, existing);
                 // Los ACRs subidos desde la web se conservan aunque el PC no los tenga
                 for (const a of existing) {
-                    if ((a.origen === 'web' || a.origen === 'sharepoint') && !merged.some(m => sameAcr(m, a))) merged.push(a);
+                    if ((a.origen === 'web' || a.origen === 'sharepoint' || a.origen === 'app') && !merged.some(m => sameAcr(m, a))) merged.push(a);
                 }
                 const cambio = JSON.stringify(merged) !== JSON.stringify(existing);
                 if (cambio) {
@@ -1444,7 +1464,7 @@ const server = http.createServer((req, res) => {
                 const p = JSON.parse(body);
                 const nombre = path.basename(String(p.nombre || ''));
                 const acrs = readJson(DATA_FILE);
-                const quedan = acrs.filter(a => a.archivoOrigen !== nombre);
+                const quedan = acrs.filter(a => a.origen === 'app' || a.archivoOrigen !== nombre);
                 if (quedan.length === acrs.length) return sendJson(res, 200, { success: true, eliminado: false });
                 writeJson(DATA_FILE, quedan);
                 broadcastEvent({ type: 'data_updated', acrs: quedan, user: 'SharePoint', message: `Se eliminó el ACR '${nombre}' de SharePoint.` });
@@ -1599,6 +1619,8 @@ async function arrancar() {
         }
     }
     await docs.cargar('presupuesto', () => ({ estado: null }));
+    await docs.cargar('acr_app', () => ({}));
+    acrApp().iniciar();
     await docs.cargar('evaluacion360', () => ({ campanas: [], solicitudes: [] }));
     await docs.cargar('correos_acr', () => ({ ids: [], registro: [], inicializado: false }));
     const pendientes = readJson(DAILY_DATA_FILE);

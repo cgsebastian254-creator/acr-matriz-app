@@ -216,6 +216,7 @@
                     <select id="filter-tipo" class="select-input" onchange="filtrarMatriz()">
                         <option value="TODOS">Tipo de Acción: Todos</option>
                         <option value="Accion Inmediata">⚡ Acciones Inmediatas</option>
+                        <option value="Accion Correctiva">🔧 Acciones Correctivas</option>
                         <option value="Accion Preventiva">🛡️ Acciones Preventivas</option>
                     </select>
  
@@ -223,12 +224,14 @@
                         <option value="TODOS">Estado: Todos</option>
                         <option value="Vencido">🔴 Vencido</option>
                         <option value="En Proceso">🟡 En Proceso</option>
+                        <option value="Por verificar">🟣 Por verificar</option>
                         <option value="Pendiente">🔵 Pendiente</option>
                         <option value="Realizado">🟢 Realizado</option>
                     </select>
  
                 </div>
-                <div>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <button class="btn btn-primary" onclick="abrirNuevoACR()">📝 Nuevo ACR</button>
                     <span id="counter-results" style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Cargando tareas...</span>
                 </div>
             </div>
@@ -550,11 +553,12 @@
                 </div>
                 <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                     <span id="archivos-counter" style="font-size: 13px; color: var(--text-muted); font-weight: 500;"></span>
+                    <button class="btn btn-primary" onclick="abrirNuevoACR()">📝 Nuevo ACR</button>
                     <a id="link-sharepoint-carpeta" class="btn btn-secondary" href="https://kimberlyclark.sharepoint.com/sites/B636" target="_blank" rel="noopener" style="text-decoration: none;">📂 Abrir en SharePoint</a>
                 </div>
             </div>
             <p style="font-size: 12px; color: var(--text-muted); margin: -6px 0 16px;">
-                Los ACR llegan solos desde la carpeta "ACRs 2026" de SharePoint. Eliminar aquí solo lo quita de la matriz: si el archivo sigue en SharePoint y se vuelve a modificar, reaparece.
+                Crea un ACR con <strong>📝 Nuevo ACR</strong> (la app arma el Excel y avisa a los responsables) o súbelo a la carpeta "ACRs 2026" de SharePoint como siempre. Eliminar aquí solo lo quita de la matriz: si el archivo sigue en SharePoint y se vuelve a modificar, reaparece.
             </p>
             <div class="section-card" id="buzon-card">
                 <div class="section-title">
@@ -591,6 +595,7 @@
                     <select id="modal-task-status" class="form-control">
                         <option value="Pendiente">Pendiente</option>
                         <option value="En Proceso">En Proceso</option>
+                        <option value="Por verificar">Por verificar</option>
                         <option value="Realizado">Realizado (Cerrar Tarea)</option>
                         <option value="Vencido">Vencido</option>
                     </select>
@@ -849,6 +854,7 @@
 
     <script src="app.js"></script>
     <script src="tecnicos-ui.js"></script>
+    <script src="acr-form.js"></script>
 </body>
 </html>
  
