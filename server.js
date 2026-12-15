@@ -713,7 +713,16 @@ async function revisarEnvioAutomatico() {
 const ALERTAS_VIA = (process.env.ALERTAS_VIA || 'powerautomate').toLowerCase() === 'brevo' ? 'brevo' : 'powerautomate';
 const FEED_TOKEN = process.env.FEED_TOKEN || SYNC_TOKEN;
 let colaEnvios = [];
-const feedLecturas = { envios: 0, alertas: 0 };
+const feedLecturas = { envios: 0, alertas: 0, archivos: 0 };
+// La hora de la última lectura de cada feed se guarda en la base para que no se pierda al reiniciar
+let _guardadoLecturas = 0;
+function marcarLectura(feed) {
+    feedLecturas[feed] = Date.now();
+    if (Date.now() - _guardadoLecturas > 60 * 1000) {
+        _guardadoLecturas = Date.now();
+        docs.guardar('feed_lecturas', { ...feedLecturas }).catch(() => {});
+    }
+}
 async function cargarColaEnvios() {
     try { const d = await storage.load('envios_feed'); if (Array.isArray(d)) colaEnvios = d; } catch (e) { /* sin base de datos */ }
 }
@@ -930,7 +939,7 @@ const server = http.createServer((req, res) => {
         if (!FEED_TOKEN || !igualSeguro(parsedUrl.searchParams.get('token') || '', FEED_TOKEN)) {
             res.writeHead(401, { 'Content-Type': 'text/plain' }); res.end('No autorizado'); return;
         }
-        feedLecturas.archivos = Date.now();
+        marcarLectura('archivos');
         const items = acrApp().feedArchivos().map(a => ({ id: a.id, titulo: a.nombre, html: a.base64, fecha: a.fecha, para: [a.linea] }));
         res.writeHead(200, { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(rss('Archivos de ACR para SharePoint', items, req));
@@ -942,12 +951,12 @@ const server = http.createServer((req, res) => {
         }
         let xml;
         if (pathname === '/feeds/envios.xml') {
-            feedLecturas.envios = Date.now();
+            marcarLectura('envios');
             // Solo los envíos de los últimos 2 días, para no repetir correos viejos
             const recientes = colaEnvios.filter(e => { const t = new Date(e.fecha).getTime(); return t <= Date.now() && Date.now() - t < 2 * 86400000; });
             xml = rss('Envíos de alertas ACR', recientes.map(e => ({ id: e.id, titulo: e.asunto, html: e.html, fecha: e.fecha, para: [...e.para, ...(e.cc || [])] })), req);
         } else {
-            feedLecturas.alertas = Date.now();
+            marcarLectura('alertas');
             const resumen = generarResumen(readJson(DATA_FILE), [], { urlApp: urlPublica(req) });
             const hoy = new Date().toISOString().slice(0, 10);
             const para = listaCorreos(parsedUrl.searchParams.get('para') || process.env.ALERTAS_DESTINATARIOS || '');
@@ -1639,6 +1648,7 @@ async function arrancar() {
     await docs.cargar('presupuesto', () => ({ estado: null }));
     await docs.cargar('acr_app', () => ({}));
     await docs.cargar('acr_archivos', () => ({ cola: [] }));
+    Object.assign(feedLecturas, await docs.cargar('feed_lecturas', () => ({})));
     acrApp().iniciar();
     await docs.cargar('evaluacion360', () => ({ campanas: [], solicitudes: [] }));
     await docs.cargar('correos_acr', () => ({ ids: [], registro: [], inicializado: false }));
