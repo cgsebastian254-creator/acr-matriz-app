@@ -92,7 +92,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
   </div>
 </header>
 <div class="filters">
-  <div class="row"><span class="lbl">Máquina</span><div class="chips" id="fMaq"></div></div>
+  <div class="row"><span class="lbl">Área</span><div class="chips" id="fArea"></div></div>
+  <div class="row" id="rowMaq"><span class="lbl">Máquina</span><div class="chips" id="fMaq"></div></div>
   <div class="row"><span class="lbl">Categoría</span><div class="chips" id="fCat"></div></div>
   <div class="row">
     <span class="lbl">Subcategoría</span><select id="fSub"></select>
@@ -113,48 +114,52 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     <p class="desc">Todas las categorías de ICDelay para la máquina y referencia elegidas. En las barras, el porcentaje es la parte de cada categoría en el total perdido (sin no programado); en la tabla por máquina, la pérdida sobre las horas programadas (franjas registradas menos el tiempo no programado). Clic en una categoría o una máquina para filtrar.</p>
     <div id="panorama"></div></section>
 
-  <section id="secTec"><h2><span class="n">3</span>Lo que dicen los técnicos</h2>
+  <section id="secComp"><h2><span class="n">3</span>Comparación con el año anterior</h2>
+    <p class="desc">Horas perdidas mes a mes en la misma selección (área o máquina, categoría, subcategoría, motivo y referencia), este año contra el anterior. El total compara el mismo periodo de los dos años; el porcentaje es la pérdida sobre las horas programadas, que corrige si un año la máquina trabajó más o menos.</p>
+    <div id="comp"></div></section>
+
+  <section id="secTec"><h2><span class="n">4</span>Lo que dicen los técnicos</h2>
     <p class="desc">Lectura de los comentarios que escriben técnicos y operarios en cada parada, agrupados por tema (un comentario puede tocar varios temas). Las horas son el tiempo de los eventos cuyo comentario menciona el tema. Se muestra dónde aparece cada tema, si viene creciendo y ejemplos textuales de los casos más largos. Respeta todos los filtros de arriba.</p>
     <div id="tec"></div></section>
 
 
-  <section><h2><span class="n">4</span>¿Desde cuándo cambió? Evolución semana a semana</h2>
+  <section><h2><span class="n">5</span>¿Desde cuándo cambió? Evolución semana a semana</h2>
     <p class="desc">Horas perdidas por semana, por categoría. La línea punteada marca el promedio antes y después del punto donde el comportamiento cambió de forma más fuerte.</p>
     <div class="legend" id="legSem"></div>
     <div id="semanal"></div>
     <div id="aportes"></div></section>
 
-  <section id="secCG"><h2><span class="n">5</span>Cambios de grado</h2>
+  <section id="secCG"><h2><span class="n">6</span>Cambios de grado</h2>
     <p class="desc">Dos familias: el <b>cambio de grado</b> en sí (herramienta, ajuste, protocolo de calidad, curva de velocidad…) y los <b>paros no programados por cambio de grado</b> (por planeación o falta de materiales). La referencia de origen y destino es la que tenía la planilla en las franjas antes y después.</p>
     <div id="cg"></div></section>
 
-  <section><h2><span class="n">6</span>Referencias: ¿qué producto pierde más?</h2>
+  <section><h2><span class="n">7</span>Referencias: ¿qué producto pierde más?</h2>
     <p class="desc">Pérdidas de la categoría elegida por cada 8 h en marcha de la referencia, comparadas con el promedio de su máquina. Índice 1,5 = pierde 50 % más que el promedio de la máquina. Solo referencias con al menos 2 h en marcha. Clic en una fila para filtrar todo por esa referencia.</p>
     <div id="refs"></div></section>
 
-  <section><h2><span class="n">7</span>Equipos que cambiaron de comportamiento</h2>
+  <section><h2><span class="n">8</span>Equipos que cambiaron de comportamiento</h2>
     <p class="desc">Subcategorías (equipos) cuyas pérdidas semanales subieron o bajaron de forma marcada (al menos ×1,8) y sostenida (5+ semanas). Se muestra qué evento lo arrancó y qué empezó a repetirse en los comentarios. Clic en una tarjeta para ver su detalle.</p>
     <div id="cambios"></div></section>
 
-  <section><h2><span class="n">8</span>Rachas: cuando algo se daña y se repite</h2>
+  <section><h2><span class="n">9</span>Rachas: cuando algo se daña y se repite</h2>
     <p class="desc">El mismo componente (según los comentarios) falla varias veces seguidas en el mismo equipo, con menos de 5 días entre una y otra. «Antes» y «después» comparan las horas perdidas del equipo en los 60 días previos y siguientes.</p>
     <div class="scroll" style="max-height:440px"><table id="rachas"></table></div></section>
 
-  <section><h2><span class="n">9</span>Mapa de calor: equipos mes a mes</h2>
+  <section><h2><span class="n">10</span>Mapa de calor: equipos mes a mes</h2>
     <p class="desc">Las 15 subcategorías con más tiempo perdido en la selección. Más oscuro = más horas ese mes. ▲ marca el mes en que empeoró.</p>
     <div id="heatEq"></div></section>
 
 
 
   <div class="grid2">
-    <section style="margin-bottom:0"><h2><span class="n">10</span>Motivos con más tiempo</h2>
+    <section style="margin-bottom:0"><h2><span class="n">11</span>Motivos con más tiempo</h2>
       <p class="desc">Los 12 motivos principales y su comportamiento mes a mes. Clic para filtrar.</p><div id="motivos"></div></section>
-    <section style="margin-bottom:0"><h2><span class="n">11</span>Turnos y franjas</h2>
+    <section style="margin-bottom:0"><h2><span class="n">12</span>Turnos y franjas</h2>
       <p class="desc">Horas perdidas por turno y por franja de dos horas.</p><div id="turnos"></div></section>
   </div>
   <div style="height:18px"></div>
 
-  <section><h2><span class="n">12</span>Detalle de eventos</h2>
+  <section><h2><span class="n">13</span>Detalle de eventos</h2>
     <p class="desc">Todos los eventos de la selección, del más largo al más corto. Escribe para buscar en equipo, motivo, referencia o comentario.</p>
     <input class="search" id="q" placeholder="Buscar: variador, taco, reviente, 30243143…"> <span id="qn" class="desc"></span>
     <div class="scroll" style="margin-top:10px"><table id="detalle"></table></div></section>
@@ -219,6 +224,26 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
   const dateOf = i => { const d = new Date(T0 + i * 864e5); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
   const monthOf = i => new Date(T0 + i * 864e5).getUTCMonth();
 
+  // Áreas de la planta: el análisis se ve por área (nunca toda la planta junta)
+  const AREAS = { 'TM': ['TM'], 'Conversión': ['Sincro 1', 'Sincro 2', 'Forte', 'Futura'], 'Doblados': ['HINN', 'Pocket'] };
+  const enSel = (m, sel) => AREAS[sel] ? AREAS[sel].includes(m) : m === sel;
+  const esArea = sel => !!AREAS[sel] && AREAS[sel].length > 1;
+  // Lectura liviana de otro año (para comparar mes a mes sin tocar el año principal)
+  function lite(X) {
+    if (!X || !X.rows || !X.dic) return null;
+    const dz = X.dic, rows = [], run = {}, vistos = new Map();
+    X.rows.forEach(r => {
+      const [fi, mi, fri, ci, si, moi, min, comi, pli, refi] = r;
+      const m = dz.maq[mi]; if (!(min > 0) || FR.indexOf(String(dz.franja[fri]).trim()) < 0) return;
+      const f = String(dz.fecha[fi]), mes = +f.slice(4, 6) - 1;
+      const cat = CATMAP[String(dz.cat[ci]).trim().toUpperCase()] || 'Otras';
+      if (!vistos.has(pli)) vistos.set(pli, { m, mes, np: 0 });
+      if (cat === 'No programado') vistos.get(pli).np += min;
+      rows.push({ m, mes, cat, s: String(dz.sub[si]).replace(/\s+/g, ' ').trim(), mo: String(dz.mot[moi]).replace(/\s+/g, ' ').trim(), ref: refName(dz.ref[refi]), min });
+    });
+    vistos.forEach(p => { const k = p.m + '|' + p.mes; run[k] = (run[k] || 0) + Math.max(0, 120 - Math.min(120, p.np)); });
+    return { anio: X.anio, rows, run };
+  }
   const FR = ['04 A 06', '06 A 08', '08 A 10', '10 A 12', '12 A 14', '14 A 16', '16 A 18', '18 A 20', '20 A 22', '22 A 24', '00 A 02', '02 A 04'];
   const VENT = 3; // franjas de 2 h antes y después del cambio de grado (6 h)
   const CATORD = ['Avería mecánica', 'Avería eléctrica', 'Paradas menores', 'Pérdidas de velocidad', 'Cambio de grado', 'Cambio de bobina (wipes)', 'Otras', 'No programado'];
@@ -397,18 +422,18 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
 
   const catOk = (cat, sel) => sel === 'Todas' ? cat !== 'No programado' : sel === 'Averías' ? (cat === 'Avería mecánica' || cat === 'Avería eléctrica') : cat === sel;
   function filtrar(P, F, sinMom) {
-    return P.rows.filter(r => (F.maq === 'Todas' || r.m === F.maq) && catOk(r.cat, F.cat) && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot) && (!F.ref || r.ref === F.ref)
+    return P.rows.filter(r => enSel(r.m, F.maq) && catOk(r.cat, F.cat) && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot) && (!F.ref || r.ref === F.ref)
       && (sinMom || F.mom === 'Todas' || (F.mom === 'post' ? r.post : !r.post)));
   }
   function analyze(P, F) {
     const maq = F.maq, tipo = F.cat, mom = F.mom;
     let rows = filtrar(P, F);
-    const plSel = P.pl.filter(p => (maq === 'Todas' || p.m === maq) && (!F.ref || p.ref === F.ref));
+    const plSel = P.pl.filter(p => enSel(p.m, maq) && (!F.ref || p.ref === F.ref));
     const { first, last } = P; const days = last - first + 1;
     const R = { maq, tipo, rows, first, last, days, total: sum(rows), n: rows.length, F };
     R.runMin = plSel.reduce((x, p) => x + p.run, 0);
     // Panorama por categoría (ignora el filtro de categoría, subcategoría y motivo)
-    const base = P.rows.filter(r => (maq === 'Todas' || r.m === maq) && (!F.ref || r.ref === F.ref));
+    const base = P.rows.filter(r => enSel(r.m, maq) && (!F.ref || r.ref === F.ref));
     R.porCat = CATORD.map(c => { const rs = base.filter(r => r.cat === c); const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); return { c, min: sum(rs), n: rs.length, months }; }).filter(x => x.n);
     R.catMaq = [...groupBy(base.filter(r => r.cat !== 'No programado'), r => r.m).entries()].map(([m, rs]) => ({ m, total: sum(rs), cats: CATORD.map(c => sum(rs.filter(r => r.cat === c))) })).sort((a, b) => b.total - a.total);
     R.runMaq = {}; P.pl.forEach(p => { if (!F.ref || p.ref === F.ref) R.runMaq[p.m] = (R.runMaq[p.m] || 0) + p.run; });
@@ -420,7 +445,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     R.cambio = mom !== 'post' && ch && Math.abs(ch.t) >= 2.2 && (ch.ratio >= 1.3 || ch.ratio <= 1 / 1.3) ? ch : null;
     if (R.cambio) {
       // ¿Qué equipos explican el cambio?
-      const g = groupBy(rows, r => (maq === 'Todas' ? r.m + ' · ' : '') + r.s + (tipo === 'Todas' ? ' (' + r.cat.toLowerCase() + ')' : ''));
+      const g = groupBy(rows, r => (esArea(maq) ? r.m + ' · ' : '') + r.s + (tipo === 'Todas' ? ' (' + r.cat.toLowerCase() + ')' : ''));
       const A = ch.A, B = ch.B;
       R.cambio.aportes = [...g.entries()].map(([k, rs]) => {
         const a = sum(rs.filter(r => r.d < ch.dSplit)) / A.days * 7, b = sum(rs.filter(r => r.d >= ch.dSplit)) / B.days * 7;
@@ -489,7 +514,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
   function analyzeCG(P, F) {
     const maq = F.maq;
     const ok = r => catOk(r.cat, F.cat) && r.cat !== 'Cambio de grado' && r.cat !== 'No programado' && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot);
-    const ev = P.cg.filter(e => (maq === 'Todas' || e.m === maq) && (!F.ref || e.de === F.ref || e.a === F.ref));
+    const ev = P.cg.filter(e => enSel(e.m, maq) && (!F.ref || e.de === F.ref || e.a === F.ref));
     const C = ev.filter(e => e.cl === 'C'), Pp = ev.filter(e => e.cl === 'P');
     const s = a => a.reduce((x, e) => x + e.min, 0);
     const months = new Array(12).fill(0).map(() => ({ C: 0, P: 0 }));
@@ -524,10 +549,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
 
   // Pérdidas por referencia, normalizadas por horas en marcha (franjas con la referencia, menos lo no programado)
   function analyzeRefs(P, F) {
-    const pls = P.pl.filter(p => p.ref && (F.maq === 'Todas' || p.m === F.maq));
+    const pls = P.pl.filter(p => p.ref && enSel(p.m, F.maq));
     const run = new Map(), runM = new Map(), prod = new Map();
     pls.forEach(p => { const k = p.m + '|' + p.ref; run.set(k, (run.get(k) || 0) + p.run); runM.set(p.m, (runM.get(p.m) || 0) + p.run); prod.set(k, (prod.get(k) || 0) + p.prod); });
-    const rs = P.rows.filter(r => r.ref && (F.maq === 'Todas' || r.m === F.maq) && r.cat !== 'No programado');
+    const rs = P.rows.filter(r => r.ref && enSel(r.m, F.maq) && r.cat !== 'No programado');
     const loss = new Map(), lossM = new Map();
     const key4 = r => r.cat.startsWith('Avería') ? 0 : r.cat === 'Paradas menores' ? 1 : r.cat === 'Pérdidas de velocidad' ? 2 : 3;
     rs.forEach(r => { const k = r.m + '|' + r.ref; if (!loss.has(k)) loss.set(k, [0, 0, 0, 0]); loss.get(k)[key4(r)] += r.min; if (!lossM.has(r.m)) lossM.set(r.m, [0, 0, 0, 0]); lossM.get(r.m)[key4(r)] += r.min; });
@@ -576,15 +601,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     return T;
   }
 
-  const api = { prepare, analyze, filtrar, catOk, CATORD, COMP, TEMAS, MES, dateOf, monthOf, norm, t0: () => T0 };
+  const api = { AREAS, enSel, esArea, lite, prepare, analyze, filtrar, catOk, CATORD, COMP, TEMAS, MES, dateOf, monthOf, norm, t0: () => T0 };
   if (typeof module !== 'undefined') module.exports = api; else root.AV = api;
 })(this);
 </script>
 <script>
 {
 const DATA = /*__DATOS__*/null;
+const PREV = /*__DATOS_PREV__*/null;
 const P = AV.prepare(DATA);
-const ST = { maq: 'Todas', cat: 'Todas', sub: '', mot: '', ref: '', mom: 'Todas', q: '' };
+const ST = { maq: 'Conversión', cat: 'Todas', sub: '', mot: '', ref: '', mom: 'Todas', q: '' };
 if (!DATA) document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Esta es la plantilla: el script de actualización diaria le agrega los datos.</p>';
 const COL = { 'Avería mecánica': '#1F5FAD', 'Avería eléctrica': '#F3762A', 'Paradas menores': '#0E9F8E', 'Pérdidas de velocidad': '#D9A400', 'Cambio de grado': '#032339', 'Cambio de bobina (wipes)': '#8A9BAE', 'Otras': '#C9CFD6', 'No programado': '#DDE2E8' };
 const QUE = { Todas: 'las pérdidas', 'Averías': 'las averías', 'Avería mecánica': 'las averías mecánicas', 'Avería eléctrica': 'las averías eléctricas', 'Paradas menores': 'las paradas menores', 'Pérdidas de velocidad': 'las pérdidas de velocidad', 'Cambio de grado': 'los cambios de grado', 'Cambio de bobina (wipes)': 'los cambios de bobina', 'No programado': 'el tiempo no programado', 'Otras': 'otras paradas' };
@@ -613,9 +639,10 @@ const INI = Math.max(0, AV.monthOf(P.first));
 const partNote = () => MPART ? ` ${cap(AV.MES[LMF + 1])} no se muestra porque aún va incompleto.` : '';
 
 $('titulo').textContent = 'Análisis de paradas ICDelay · ' + P.anio;
-$('rango').textContent = 'Acumulado ' + P.anio + ' · del ' + AV.dateOf(P.first) + ' al ' + AV.dateOf(P.last) + ' · ' + nf(P.rows.length) + ' paradas · 8 máquinas de conversión' + (P.generado ? ' · actualizado ' + P.generado : '');
+$('rango').textContent = 'Acumulado ' + P.anio + ' · del ' + AV.dateOf(P.first) + ' al ' + AV.dateOf(P.last) + ' · ' + nf(P.rows.length) + ' paradas · por área: TM, Conversión y Doblados' + (P.generado ? ' · actualizado ' + P.generado : '');
 const totM = m => P.rows.filter(r => r.m === m && r.cat !== 'No programado').reduce((s, r) => s + r.min, 0);
-const maqs = ['Todas', ...P.maquinas.slice().sort((a, b) => totM(b) - totM(a))];
+const AREAS = AV.AREAS, areaDe = s => AREAS[s] ? s : Object.keys(AREAS).find(a => AREAS[a].includes(s)) || 'Conversión';
+const LPREV = AV.lite(PREV);
 const cats = ['Todas', 'Averías', ...AV.CATORD];
 function chips(el, opts, key, labels) {
   $(el).innerHTML = opts.map(o => `<button class="chip${ST[key] === o ? ' on' : ''}" data-v="${esc(o)}">${esc(labels && labels[o] ? labels[o] : o)}</button>`).join('');
@@ -630,28 +657,32 @@ function set(o) {
   render();
 }
 function selects() {
-  const base = P.rows.filter(r => (ST.maq === 'Todas' || r.m === ST.maq) && AV.catOk(r.cat, ST.cat) && (!ST.ref || r.ref === ST.ref));
+  const base = P.rows.filter(r => AV.enSel(r.m, ST.maq) && AV.catOk(r.cat, ST.cat) && (!ST.ref || r.ref === ST.ref));
   const tally = (rs, f) => { const m = new Map(); rs.forEach(r => m.set(f(r), (m.get(f(r)) || 0) + r.min)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const opt = (arr, cur, all, lab) => `<option value="">${all}</option>` + arr.map(([v, mn]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(lab ? lab(v) : v)} (${H(mn)})</option>`).join('');
   $('fSub').innerHTML = opt(tally(base, r => r.s), ST.sub, 'Todas');
   $('fMot').innerHTML = opt(tally(base.filter(r => !ST.sub || r.s === ST.sub), r => r.mo), ST.mot, 'Todos', motName);
-  const rb = P.rows.filter(r => r.ref && (ST.maq === 'Todas' || r.m === ST.maq) && AV.catOk(r.cat, ST.cat));
+  const rb = P.rows.filter(r => r.ref && AV.enSel(r.m, ST.maq) && AV.catOk(r.cat, ST.cat));
   $('fRef').innerHTML = opt(tally(rb, r => r.ref), ST.ref, 'Todas', refShort);
 }
 $('fSub').onchange = e => set({ sub: e.target.value });
 $('fMot').onchange = e => set({ mot: e.target.value });
 $('fRef').onchange = e => set({ ref: e.target.value });
-$('reset').onclick = () => set({ maq: 'Todas', cat: 'Todas', sub: '', mot: '', ref: '' });
+$('reset').onclick = () => set({ maq: areaDe(ST.maq), cat: 'Todas', sub: '', mot: '', ref: '' });
 
 function render() {
-  chips('fMaq', maqs, 'maq');
+  const ar = areaDe(ST.maq);
+  chips('fArea', Object.keys(AREAS), 'maq');
+  $('fArea').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.v === ar));
+  $('rowMaq').style.display = AREAS[ar].length > 1 ? '' : 'none';
+  if (AREAS[ar].length > 1) chips('fMaq', [ar, ...AREAS[ar]], 'maq', { [ar]: 'Toda el área' });
   chips('fCat', cats, 'cat', { Todas: 'Todas (sin no programado)', 'Averías': 'Averías (mec. + eléc.)' });
   selects();
   const R = AV.analyze(P, ST);
   window.R = R;
-  const partes = [ST.maq === 'Todas' ? 'Todas las máquinas' : ST.maq, ST.cat === 'Todas' ? 'todas las categorías (sin no programado)' : ST.cat, ST.sub && 'subcategoría ' + cap(ST.sub), ST.mot && 'motivo ' + motName(ST.mot), ST.ref && 'referencia ' + refShort(ST.ref), false].filter(Boolean);
+  const partes = [AREAS[ST.maq] ? 'Área ' + ST.maq + (AV.esArea(ST.maq) ? ' (' + AREAS[ST.maq].join(', ') + ')' : '') : ST.maq, ST.cat === 'Todas' ? 'todas las categorías (sin no programado)' : ST.cat, ST.sub && 'subcategoría ' + cap(ST.sub), ST.mot && 'motivo ' + motName(ST.mot), ST.ref && 'referencia ' + refShort(ST.ref), false].filter(Boolean);
   $('selInfo').innerHTML = 'Viendo: <b>' + partes.map(esc).join(' · ') + '</b>';
-  kpis(R); frases(R); panorama(R); semanal(R); tecSec(R); cgSec(R); refsSec(R); cambios(R); rachas(R); heatEq(R); motivos(R); turnos(R); detalle(R);
+  kpis(R); frases(R); panorama(R); compSec(); semanal(R); tecSec(R); cgSec(R); refsSec(R); cambios(R); rachas(R); heatEq(R); motivos(R); turnos(R); detalle(R);
 }
 
 function kpis(R) {
@@ -669,7 +700,7 @@ function kpis(R) {
 }
 
 function frases(R) {
-  const F = [], sel = R.maq === 'Todas' ? 'la planta' : R.maq, que = QUE[ST.cat] || 'las pérdidas';
+  const F = [], sel = AREAS[R.maq] ? (AV.esArea(R.maq) ? 'el área ' + R.maq : R.maq) : R.maq, que = QUE[ST.cat] || 'las pérdidas';
   if (!R.n) { $('frases').innerHTML = '<div class="empty">Sin eventos para esta selección.</div>'; return; }
   // 0. Panorama
   if (ST.cat === 'Todas' && !ST.sub && !ST.mot) {
@@ -693,7 +724,7 @@ function frases(R) {
   const ups = R.equipos.filter(e => e.dir === 'up').sort((a, b) => (b.cambio.B.perWeek - b.cambio.A.perWeek) - (a.cambio.B.perWeek - a.cambio.A.perWeek));
   ups.slice(0, 2).forEach(e => {
     const cc = e.cambio;
-    F.push(['alerta', '⚠️', `<b>${esc(eqName(e.s))}${R.maq === 'Todas' ? ' de ' + e.m : ''}${dupCat(e.s, e.cat) ? '' : ' (' + esc(e.cat.toLowerCase()) + ')'}: desde el ${AV.dateOf(cc.dSplit)} pierde ${H(cc.B.perWeek)} por semana</b> (antes ${H(cc.A.perWeek)}).${e.trig ? ` Arrancó con: <q>${esc(cut(e.trig.c || motName(e.trig.mo)))}</q> (${fecha(e.trig.f)}, ${Mi(e.trig.min)}).` : ''}${e.comp && e.comp.length ? ` Desde entonces se repite <b>${e.comp[0].name.toLowerCase()}</b> (${nf(e.comp[0].rb, 1)} veces al mes; antes ${nf(e.comp[0].ra, 1)}).` : ''}`]);
+    F.push(['alerta', '⚠️', `<b>${esc(eqName(e.s))}${AV.esArea(R.maq) ? ' de ' + e.m : ''}${dupCat(e.s, e.cat) ? '' : ' (' + esc(e.cat.toLowerCase()) + ')'}: desde el ${AV.dateOf(cc.dSplit)} pierde ${H(cc.B.perWeek)} por semana</b> (antes ${H(cc.A.perWeek)}).${e.trig ? ` Arrancó con: <q>${esc(cut(e.trig.c || motName(e.trig.mo)))}</q> (${fecha(e.trig.f)}, ${Mi(e.trig.min)}).` : ''}${e.comp && e.comp.length ? ` Desde entonces se repite <b>${e.comp[0].name.toLowerCase()}</b> (${nf(e.comp[0].rb, 1)} veces al mes; antes ${nf(e.comp[0].ra, 1)}).` : ''}`]);
   });
   // Referencias
   const rf = R.refs.filter(x => x.run >= 48 * 60 && x.sel > 0 && x.idx >= 1.4).sort((a, b) => (b.rate - b.rateM) * b.run - (a.rate - a.rateM) * a.run);
@@ -709,16 +740,65 @@ function frases(R) {
   const sube = tm.filter(x => x.rec > x.ant * 1.5 && x.rec >= 600).sort((a, b) => (b.rec - b.ant) - (a.rec - a.ant));
   if (tm.length) F.push([sube.length ? 'alerta' : '', '🗣️', `<b>Lo que más mencionan los técnicos: ${tm.slice(0, 3).map(x => x.name.toLowerCase() + ' (' + H(x.min) + ')').join(', ')}.</b>${sube.length ? ` En los últimos 3 meses crecieron ${sube.slice(0, 3).map(x => x.name.toLowerCase() + ` (${H(x.ant)} → ${H(x.rec)} al mes)`).join(', ')}.` : ''} Solo el ${nf(R.tec.n ? R.tec.conN / R.tec.n * 100 : 0)} % de los eventos tiene comentario.`]);
   const ra = R.rachas[0];
-  if (ra) F.push(['alerta', '🔁', `<b>La racha más costosa: ${ra.comp.toLowerCase()} en ${esc(eqName(ra.s))}${R.maq === 'Todas' ? ' de ' + ra.m : ''}, ${ra.n} eventos y ${H(ra.min)} entre el ${AV.dateOf(ra.d0)} y el ${AV.dateOf(ra.d1)}.</b> Ejemplo: <q>${esc(cut(ra.ej.c))}</q>.`]);
+  if (ra) F.push(['alerta', '🔁', `<b>La racha más costosa: ${ra.comp.toLowerCase()} en ${esc(eqName(ra.s))}${AV.esArea(R.maq) ? ' de ' + ra.m : ''}, ${ra.n} eventos y ${H(ra.min)} entre el ${AV.dateOf(ra.d0)} y el ${AV.dateOf(ra.d1)}.</b> Ejemplo: <q>${esc(cut(ra.ej.c))}</q>.`]);
   const lm = LMF + 1;
   const tr = R.comp.map(x => { const rec = (x.months[lm - 1] + x.months[lm - 2] + x.months[lm - 3]) / 3, base = x.months.slice(INI, lm - 3).reduce((a, b) => a + b, 0) / Math.max(1, lm - 3 - INI); return { ...x, rec, base }; })
     .filter(x => x.rec >= 4 && x.rec > x.base * 1.6).sort((a, b) => (b.rec - b.base) - (a.rec - a.base));
   if (tr.length) F.push(['alerta', '🧩', `<b>En aumento en los comentarios:</b> ${tr.slice(0, 3).map(x => `${x.name.toLowerCase()} (${nf(x.base, 1)} → ${nf(x.rec, 1)} menciones al mes)`).join(', ')}, últimos 3 meses completos frente a los anteriores.`]);
   const dns = R.equipos.filter(e => e.dir === 'down').sort((a, b) => (a.cambio.B.perWeek - a.cambio.A.perWeek) - (b.cambio.B.perWeek - b.cambio.A.perWeek));
-  if (dns.length) F.push(['bien', '✅', `<b>Mejoraron:</b> ${dns.slice(0, 3).map(e => `${esc(eqName(e.s))}${R.maq === 'Todas' ? ' (' + e.m + ')' : ''} desde el ${AV.dateOf(e.cambio.dSplit)}, de ${H(e.cambio.A.perWeek)} a ${H(e.cambio.B.perWeek)} por semana`).join('; ')}.`]);
+  if (dns.length) F.push(['bien', '✅', `<b>Mejoraron:</b> ${dns.slice(0, 3).map(e => `${esc(eqName(e.s))}${AV.esArea(R.maq) ? ' (' + e.m + ')' : ''} desde el ${AV.dateOf(e.cambio.dSplit)}, de ${H(e.cambio.A.perWeek)} a ${H(e.cambio.B.perWeek)} por semana`).join('; ')}.`]);
   const tt = R.turnos.slice().sort((a, b) => b.min - a.min);
   F.push(['', '🕑', `<b>El turno ${tt[0].t} acumula el ${nf(tt[0].min / R.total * 100)} % del tiempo</b> (${H(tt[0].min)}).`]);
   $('frases').innerHTML = F.map(f => `<div class="frase ${f[0]}"><span class="ic">${f[1]}</span><div>${f[2]}</div></div>`).join('');
+}
+
+
+// ---------- Comparación con el año anterior ----------
+function compSec() {
+  const el = $('comp');
+  if (!LPREV) { el.innerHTML = '<p class="desc">Todavía no se ha cargado el año ' + (P.anio - 1) + '. Se carga una sola vez corriendo el script de actualización con <b>-Anio ' + (P.anio - 1) + '</b>.</p>'; return; }
+  const ok = r => AV.enSel(r.m, ST.maq) && AV.catOk(r.cat, ST.cat) && (!ST.sub || r.s === ST.sub) && (!ST.mot || r.mo === ST.mot) && (!ST.ref || r.ref === ST.ref);
+  const maqsSel = AREAS[ST.maq] || [ST.maq];
+  const cur = new Array(12).fill(0), prv = new Array(12).fill(0), runC = new Array(12).fill(0), runP = new Array(12).fill(0);
+  const porMaq = {}; maqsSel.forEach(m => porMaq[m] = { c: 0, p: 0, rc: 0, rp: 0 });
+  const porSub = new Map();
+  P.rows.forEach(r => { if (!ok(r)) return; const mes = +r.f.slice(5, 7) - 1; cur[mes] += r.min; if (mes <= LMF) { porMaq[r.m] && (porMaq[r.m].c += r.min); const k = r.s; porSub.set(k, (porSub.get(k) || [0, 0])); porSub.get(k)[0] += r.min; } });
+  P.pl.forEach(p => { if (!AV.enSel(p.m, ST.maq) || (ST.ref && p.ref !== ST.ref)) return; const mes = AV.monthOf(p.d); if (mes < 0 || mes > 11) return; runC[mes] += p.run; if (mes <= LMF && porMaq[p.m]) porMaq[p.m].rc += p.run; });
+  LPREV.rows.forEach(r => { if (!ok(r)) return; prv[r.mes] += r.min; if (r.mes >= INI && r.mes <= LMF) { porMaq[r.m] && (porMaq[r.m].p += r.min); const k = r.s; porSub.set(k, (porSub.get(k) || [0, 0])); porSub.get(k)[1] += r.min; } });
+  Object.entries(LPREV.run).forEach(([k, v]) => { const [m, mes] = k.split('|'); if (!maqsSel.includes(m)) return; runP[+mes] += v; if (+mes >= INI && +mes <= LMF && porMaq[m]) porMaq[m].rp += v; });
+  // Con referencia elegida, el tiempo programado del año anterior no se puede filtrar por referencia: se omite el %
+  const conPct = !ST.ref;
+  const rango = [], ms = []; for (let m = INI; m <= LMF; m++) rango.push(m); for (let m = 0; m < 12; m++) ms.push(m);
+  const tc = rango.reduce((s, m) => s + cur[m], 0), tp = rango.reduce((s, m) => s + prv[m], 0);
+  const rc = rango.reduce((s, m) => s + runC[m], 0), rp = rango.reduce((s, m) => s + runP[m], 0);
+  const pc = rc ? tc / rc * 100 : 0, pp = rp ? tp / rp * 100 : 0;
+  const dv = tp ? (tc / tp - 1) * 100 : 0, periodo = AV.MES[INI] + '–' + AV.MES[LMF];
+  const flecha = (d, inv) => `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${nf(Math.abs(d))} %</span>`;
+  let h = `<div class="kpis" style="margin-bottom:16px">` + [
+    [H(tc), 'Perdido en ' + P.anio + ' (' + periodo + ')'],
+    [H(tp), 'Perdido en ' + LPREV.anio + ' (' + periodo + ')'],
+    [flecha(dv), 'Cambio en horas', 1],
+  ].concat(conPct ? [[nf(pc, 1) + ' <small>%</small>', 'De lo programado en ' + P.anio], [nf(pp, 1) + ' <small>%</small>', 'De lo programado en ' + LPREV.anio]] : [])
+    .map(k => `<div class="kpi${k[2] ? ' hl' : ''}"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('') + `</div>`;
+  const mx = Math.max(...cur, ...prv, 1), C1 = '#8A9BAE', C2 = '#F3762A';
+  h += `<div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px">Horas perdidas por mes <span style="display:inline-block;width:10px;height:10px;background:${C1};margin:0 4px 0 12px"></span>${LPREV.anio} <span style="display:inline-block;width:10px;height:10px;background:${C2};margin:0 4px 0 12px"></span>${P.anio}</div>`;
+  h += `<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px;align-items:end;height:190px">` + ms.map(m => {
+    const tiene = m >= INI && m <= LMF;
+    const tipTxt = `${AV.MES[m]}: ${LPREV.anio} ${H(prv[m])}${conPct && runP[m] ? ' (' + nf(prv[m] / runP[m] * 100, 1) + ' %)' : ''}<br>${P.anio} ${tiene ? H(cur[m]) + (conPct && runC[m] ? ' (' + nf(cur[m] / runC[m] * 100, 1) + ' %)' : '') : 'sin mes completo'}`;
+    return `<div style="display:flex;gap:2px;align-items:flex-end;height:100%" data-tip="${tipTxt}"><div style="flex:1;height:${prv[m] / mx * 170}px;background:${C1}"></div><div style="flex:1;height:${tiene ? cur[m] / mx * 170 : 0}px;background:${C2}"></div></div>`;
+  }).join('') + `</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${AV.MES[m]}</span>`).join('')}</div>`;
+  h += `<p class="desc" style="margin-top:6px">${LPREV.anio} completo: ${H(prv.reduce((a, b) => a + b, 0))}.${partNote()}</p>`;
+  if (maqsSel.length > 1) {
+    h += `<h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px">Por máquina (${periodo})</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th><th class="num">${LPREV.anio}</th><th class="num">${P.anio}</th><th class="num">Cambio</th>${conPct ? `<th class="num">% prog. ${LPREV.anio}</th><th class="num">% prog. ${P.anio}</th>` : ''}</tr>` +
+      maqsSel.map(m => { const x = porMaq[m]; return `<tr class="click" data-maq="${esc(m)}"><td><b>${esc(m)}</b></td><td class="num">${H(x.p)}</td><td class="num">${H(x.c)}</td><td class="num">${x.p ? flecha((x.c / x.p - 1) * 100) : '—'}</td>${conPct ? `<td class="num">${x.rp ? nf(x.p / x.rp * 100, 1) + ' %' : '—'}</td><td class="num">${x.rc ? nf(x.c / x.rc * 100, 1) + ' %' : '—'}</td>` : ''}</tr>`; }).join('') + `</table></div>`;
+  }
+  const subs = [...porSub.entries()].map(([k, v]) => ({ k, c: v[0], p: v[1], d: v[0] - v[1] }));
+  const sube = subs.filter(x => x.d > 60).sort((a, b) => b.d - a.d).slice(0, 6), baja = subs.filter(x => x.d < -60).sort((a, b) => a.d - b.d).slice(0, 6);
+  const lista = (arr, t) => `<div><h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px">${t}</h3>${arr.length ? `<table><tr><th>Subcategoría</th><th class="num">${LPREV.anio}</th><th class="num">${P.anio}</th><th class="num">Diferencia</th></tr>` + arr.map(x => `<tr class="click" data-sub="${esc(x.k)}"><td>${esc(eqName(x.k))}</td><td class="num">${H(x.p)}</td><td class="num">${H(x.c)}</td><td class="num">${x.d > 0 ? '+' : '−'}${H(Math.abs(x.d))}</td></tr>`).join('') + `</table>` : '<p class="desc">Ninguna con más de 1 h de diferencia.</p>'}</div>`;
+  h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">${lista(sube, 'Lo que más empeoró')}${lista(baja, 'Lo que más mejoró')}</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-maq]').forEach(x => x.onclick = () => set({ maq: x.dataset.maq }));
+  el.querySelectorAll('[data-sub]').forEach(x => x.onclick = () => set({ sub: x.dataset.sub }));
 }
 
 function panorama(R) {
@@ -731,7 +811,7 @@ function panorama(R) {
     ms.map(m => { const t = pcs.reduce((s, c) => s + c.months[m], 0); return `<div style="display:flex;flex-direction:column-reverse;height:100%" data-tip="${AV.MES[m]}: ${H(t)}<br>${pcs.map(c => esc(c.c) + ': ' + H(c.months[m])).join('<br>')}">` + pcs.map(c => `<div style="height:${c.months[m] / mm * 160}px;background:${COL[c.c]}"></div>`).join('') + `<div style="font-size:10px;text-align:center;color:var(--mut);margin-bottom:2px">${nf(t / 60)}</div></div>`; }).join('') +
     `</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${AV.MES[m]}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p></div></div>`;
   // máquinas × categoría
-  if (R.maq === 'Todas') {
+  if (AV.esArea(R.maq)) {
     const cs = AV.CATORD.filter(c => c !== 'No programado');
     h += `<h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px">Por máquina: horas perdidas y % de las horas programadas</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th>${cs.map(c => `<th class="num">${esc({ 'Avería mecánica': 'Av. mecánica', 'Avería eléctrica': 'Av. eléctrica', 'Paradas menores': 'P. menores', 'Pérdidas de velocidad': 'Velocidad', 'Cambio de grado': 'C. grado', 'Cambio de bobina (wipes)': 'C. bobina', 'Otras': 'Otras' }[c])}</th>`).join('')}<th class="num">Total</th><th class="num">% programado</th></tr>` +
       R.catMaq.map(m => { const mxr = Math.max(...m.cats.slice(0, cs.length)); return `<tr class="click" data-maq="${esc(m.m)}"><td><b>${esc(m.m)}</b></td>${cs.map((c, j) => `<td class="num" style="background:${m.cats[j] ? `rgba(243,118,42,${0.06 + 0.5 * m.cats[j] / mxr})` : 'transparent'}">${m.cats[j] ? H(m.cats[j]) : '—'}</td>`).join('')}<td class="num"><b>${H(m.total)}</b></td><td class="num">${nf(R.runMaq[m.m] ? m.total / R.runMaq[m.m] * 100 : 0)} %</td></tr>`; }).join('') + `</table></div>`;
@@ -869,7 +949,7 @@ function heat(rows, labelW, cols, val, txt, tipf, marks) {
 function heatEq(R) {
   const ms = AV.MES.slice(INI, LMF + 1), L = R.equipos.slice(0, 15);
   $('heatEq').innerHTML = `<div class="legend">Horas por mes (el número dentro de la celda está en horas).${partNote()}</div>` +
-    heat(L, 360, ms, (e, j) => e.months[INI + j], e => (R.maq === 'Todas' ? e.m + ' · ' : '') + eqName(e.s).slice(0, 30) + (ST.cat === 'Todas' ? ' (' + e.cat.split(' ')[0].toLowerCase() + ')' : ''),
+    heat(L, 360, ms, (e, j) => e.months[INI + j], e => (AV.esArea(R.maq) ? e.m + ' · ' : '') + eqName(e.s).slice(0, 30) + (ST.cat === 'Todas' ? ' (' + e.cat.split(' ')[0].toLowerCase() + ')' : ''),
       (e, j, v) => `${eqName(e.s)} (${e.m}, ${e.cat.toLowerCase()})<br>${AV.MES[INI + j]}: ${Mi(v)}`, (e, j) => e.dir === 'up' && AV.monthOf(e.cambio.dSplit) === INI + j);
 }
 function tecSec(R) {

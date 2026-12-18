@@ -1118,30 +1118,44 @@ const server = http.createServer((req, res) => {
         return sendJson(res, 403, { error: 'No tienes acceso al módulo Técnicos. Pide acceso a un administrador de la matriz de polivalencia.', sinAcceso: true });
     }
     // ---------- Análisis ICDelay: el PC corporativo envía los datos cada día; lo ven todos los usuarios ----------
+    const anioIcd = x => { if (!x || !x.datos) return 0; if (x.anio) return x.anio; const m = /^\{"anio":(\d+)/.exec(x.datos); return m ? +m[1] : 0; };
     if (pathname === '/api/icdelay/push' && req.method === 'POST') {
         if (!isAgent(req)) return sendJson(res, 401, { error: 'No autorizado' });
         readBody(req, 40 * 1024 * 1024, async body => {
             try {
                 const d = JSON.parse(body || 'null');
                 if (!d || !Array.isArray(d.rows) || typeof d.dic !== 'object') throw new Error('Datos de ICDelay inválidos.');
+                const anio = parseInt(d.anio, 10) || new Date().getFullYear();
                 const texto = JSON.stringify(d).replace(/</g, '\\u003c');
-                await docs.guardar('icdelay', { datos: texto, filas: d.rows.length, actualizado: new Date().toISOString() });
+                const doc = { anio, datos: texto, filas: d.rows.length, actualizado: new Date().toISOString() };
+                const actual = docs.obtener('icdelay') || {};
+                const anioActual = anioIcd(actual);
+                if (anio >= anioActual) {
+                    // Año nuevo: el año que terminó queda guardado para la comparación
+                    if (actual.datos && anioActual && anio > anioActual) await docs.guardar('icdelay_' + anioActual, Object.assign({}, actual, { anio: anioActual }));
+                    await docs.guardar('icdelay', doc);
+                } else {
+                    await docs.guardar('icdelay_' + anio, doc);
+                }
                 broadcastEvent({ type: 'icdelay_updated' });
-                sendJson(res, 200, { success: true, filas: d.rows.length });
+                sendJson(res, 200, { success: true, anio, filas: d.rows.length });
             } catch (e) { sendJson(res, 400, { error: e.message }); }
         });
         return;
     }
     if ((pathname === '/icdelay' || pathname === '/icdelay.html') && req.method === 'GET') {
         const d = docs.obtener('icdelay') || {};
-        fs.readFile(path.join(ROOT_DIR, 'icdelay-plantilla.html'), 'utf8', (err, html) => {
+        fs.readFile(path.join(ROOT_DIR, 'icdelay-plantilla.html'), 'utf8', async (err, html) => {
             if (err) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Falta icdelay-plantilla.html'); }
             if (!d.datos) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
                 return res.end('<meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">Todavía no hay datos de ICDelay. Llegan con la primera actualización diaria desde el PC de la planta.</p><p style="font-family:sans-serif;padding:0 40px"><a href="/">Volver</a></p>');
             }
+            let prev = null;
+            const anio = anioIcd(d);
+            try { if (anio) prev = await docs.leerUnaVez('icdelay_' + (anio - 1)); } catch (e) { prev = null; }
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-            res.end(html.split('/*__DATOS__*/null').join(d.datos));
+            res.end(html.split('/*__DATOS__*/null').join(d.datos).split('/*__DATOS_PREV__*/null').join(prev && prev.datos ? prev.datos : 'null'));
         });
         return;
     }
