@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análisis de paradas ICDelay</title>
+<style>
+
+:root{--navy:#032339;--navy2:#0B3A5B;--or:#F3762A;--or2:#FDE6D6;--mec:#1F5FAD;--ele:#F3762A;--ink:#1B2430;--mut:#5F6B78;--line:#E3E7EC;--bg:#F5F7FA;--good:#1E8E5A;--bad:#C2410C}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:22px 32px 18px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header img{height:44px;background:#fff;border-radius:6px;padding:6px 10px}
+header h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.2px}
+header .sub{color:#B9C7D3;font-size:13px;margin-top:2px}
+header .bar{height:4px;background:var(--or);width:64px;border-radius:2px;margin-bottom:8px}
+.filters{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 32px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 6px rgba(3,35,57,.06)}
+.filters .lbl{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
+.chip:hover{border-color:var(--or)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+main{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-top:3px solid var(--navy)}
+.kpi .v{font-size:26px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi.hl{border-top-color:var(--or)}
+.kpi .v small{font-size:14px;font-weight:600}
+.up{color:var(--bad)}.down{color:var(--good)}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px}
+h2{margin:0 0 4px;font-size:18px;color:var(--navy);display:flex;align-items:center;gap:10px}
+h2 .n{background:var(--or);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.desc{color:var(--mut);margin:0 0 14px;font-size:13px}
+.frases{display:grid;gap:10px}
+.frase{display:flex;gap:12px;padding:12px 14px;border-radius:8px;background:#F8FAFC;border-left:4px solid var(--navy)}
+.frase.alerta{border-left-color:var(--or);background:#FFF8F2}
+.frase.bien{border-left-color:var(--good);background:#F1FAF5}
+.frase .ic{font-size:18px;line-height:1.2;flex:none;width:22px;text-align:center}
+.frase b{color:var(--navy)}
+q{font-style:italic;color:#44505C}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;position:relative;cursor:pointer}
+.card:hover{border-color:var(--or)}
+.card.upc{border-left:4px solid var(--bad)}.card.dnc{border-left:4px solid var(--good)}
+.card .t{font-weight:700;color:var(--navy)}
+.card .m{font-size:12px;color:var(--mut)}
+.card .big{display:flex;gap:16px;margin:8px 0;font-variant-numeric:tabular-nums}
+.card .big div{font-size:12px;color:var(--mut)}
+.card .big b{display:block;font-size:17px;color:var(--ink)}
+.card .ev{font-size:12.5px;background:#F8FAFC;border-radius:6px;padding:8px;margin-top:6px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--or2);color:#9A3E0A;margin:2px 4px 0 0}
+.tag.m{background:#E3ECF8;color:var(--mec)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);border-bottom:2px solid var(--line);padding:6px 8px;position:sticky;top:0;background:#fff}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{max-height:520px;overflow:auto}
+svg text{font-family:inherit}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.search{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:320px}
+.tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;max-width:320px;z-index:20;display:none}
+.empty{color:var(--mut);font-style:italic;padding:8px 0}
+.pill{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff}
+.pill.M{background:var(--mec)}.pill.E{background:var(--ele)}
+.note{font-size:12px;color:var(--mut);margin-top:22px;line-height:1.6}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.filters,header{padding-left:14px;padding-right:14px}main{padding:14px}}
+@media print{.filters{position:static}.scroll{max-height:none}}
+
+.filters{gap:10px 16px}
+.filters select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:300px;background:#fff;color:var(--ink)}
+.filters .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters .reset{border:0;background:none;color:var(--or);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.kpis{grid-template-columns:repeat(6,1fr)}
+.sel-info{font-size:12.5px;color:var(--mut);margin:-8px 0 14px}
+.sel-info b{color:var(--navy)}
+tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
+.idx{font-weight:700;border-radius:4px;padding:1px 6px;font-size:12px}
+.idx.hi{background:#FDE2D2;color:#9A3E0A}.idx.lo{background:#DDF3E7;color:#14663F}.idx.mid{background:#EEF1F4;color:#44505C}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="Arbex">
+  <div>
+    <div class="bar"></div>
+    <h1 id="titulo">Análisis de paradas ICDelay</h1>
+    <div class="sub" id="rango"></div>
+  </div>
+</header>
+<div class="filters">
+  <div class="row"><span class="lbl">Máquina</span><div class="chips" id="fMaq"></div></div>
+  <div class="row"><span class="lbl">Categoría</span><div class="chips" id="fCat"></div></div>
+  <div class="row">
+    <span class="lbl">Subcategoría</span><select id="fSub"></select>
+    <span class="lbl">Motivo</span><select id="fMot"></select>
+    <span class="lbl">Referencia</span><select id="fRef"></select>
+    <button class="reset" id="reset">Quitar filtros</button>
+  </div>
+</div>
+<main>
+  <div class="sel-info" id="selInfo"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <section><h2><span class="n">1</span>Lo que dicen los datos</h2>
+    <p class="desc">Conclusiones calculadas automáticamente para la selección. Cambian con cada filtro.</p>
+    <div class="frases" id="frases"></div></section>
+
+  <section><h2><span class="n">2</span>¿En qué se va el tiempo?</h2>
+    <p class="desc">Todas las categorías de ICDelay para la máquina y referencia elegidas. En las barras, el porcentaje es la parte de cada categoría en el total perdido (sin no programado); en la tabla por máquina, la pérdida sobre las horas programadas (franjas registradas menos el tiempo no programado). Clic en una categoría o una máquina para filtrar.</p>
+    <div id="panorama"></div></section>
+
+  <section id="secTec"><h2><span class="n">3</span>Lo que dicen los técnicos</h2>
+    <p class="desc">Lectura de los comentarios que escriben técnicos y operarios en cada parada, agrupados por tema (un comentario puede tocar varios temas). Las horas son el tiempo de los eventos cuyo comentario menciona el tema. Se muestra dónde aparece cada tema, si viene creciendo y ejemplos textuales de los casos más largos. Respeta todos los filtros de arriba.</p>
+    <div id="tec"></div></section>
+
+
+  <section><h2><span class="n">4</span>¿Desde cuándo cambió? Evolución semana a semana</h2>
+    <p class="desc">Horas perdidas por semana, por categoría. La línea punteada marca el promedio antes y después del punto donde el comportamiento cambió de forma más fuerte.</p>
+    <div class="legend" id="legSem"></div>
+    <div id="semanal"></div>
+    <div id="aportes"></div></section>
+
+  <section id="secCG"><h2><span class="n">5</span>Cambios de grado</h2>
+    <p class="desc">Dos familias: el <b>cambio de grado</b> en sí (herramienta, ajuste, protocolo de calidad, curva de velocidad…) y los <b>paros no programados por cambio de grado</b> (por planeación o falta de materiales). La referencia de origen y destino es la que tenía la planilla en las franjas antes y después.</p>
+    <div id="cg"></div></section>
+
+  <section><h2><span class="n">6</span>Referencias: ¿qué producto pierde más?</h2>
+    <p class="desc">Pérdidas de la categoría elegida por cada 8 h en marcha de la referencia, comparadas con el promedio de su máquina. Índice 1,5 = pierde 50 % más que el promedio de la máquina. Solo referencias con al menos 2 h en marcha. Clic en una fila para filtrar todo por esa referencia.</p>
+    <div id="refs"></div></section>
+
+  <section><h2><span class="n">7</span>Equipos que cambiaron de comportamiento</h2>
+    <p class="desc">Subcategorías (equipos) cuyas pérdidas semanales subieron o bajaron de forma marcada (al menos ×1,8) y sostenida (5+ semanas). Se muestra qué evento lo arrancó y qué empezó a repetirse en los comentarios. Clic en una tarjeta para ver su detalle.</p>
+    <div id="cambios"></div></section>
+
+  <section><h2><span class="n">8</span>Rachas: cuando algo se daña y se repite</h2>
+    <p class="desc">El mismo componente (según los comentarios) falla varias veces seguidas en el mismo equipo, con menos de 5 días entre una y otra. «Antes» y «después» comparan las horas perdidas del equipo en los 60 días previos y siguientes.</p>
+    <div class="scroll" style="max-height:440px"><table id="rachas"></table></div></section>
+
+  <section><h2><span class="n">9</span>Mapa de calor: equipos mes a mes</h2>
+    <p class="desc">Las 15 subcategorías con más tiempo perdido en la selección. Más oscuro = más horas ese mes. ▲ marca el mes en que empeoró.</p>
+    <div id="heatEq"></div></section>
+
+
+
+  <div class="grid2">
+    <section style="margin-bottom:0"><h2><span class="n">10</span>Motivos con más tiempo</h2>
+      <p class="desc">Los 12 motivos principales y su comportamiento mes a mes. Clic para filtrar.</p><div id="motivos"></div></section>
+    <section style="margin-bottom:0"><h2><span class="n">11</span>Turnos y franjas</h2>
+      <p class="desc">Horas perdidas por turno y por franja de dos horas.</p><div id="turnos"></div></section>
+  </div>
+  <div style="height:18px"></div>
+
+  <section><h2><span class="n">12</span>Detalle de eventos</h2>
+    <p class="desc">Todos los eventos de la selección, del más largo al más corto. Escribe para buscar en equipo, motivo, referencia o comentario.</p>
+    <input class="search" id="q" placeholder="Buscar: variador, taco, reviente, 30243143…"> <span id="qn" class="desc"></span>
+    <div class="scroll" style="margin-top:10px"><table id="detalle"></table></div></section>
+
+  <div class="note">
+    <b>Cómo se calculó.</b> Datos de ICDelay, todas las categorías de las 8 máquinas de conversión (mismos filtros que el correo diario). «Todas» excluye el tiempo <b>no programado</b>, que se puede ver aparte. ICDelay parte cada evento en franjas de 2 h, así que un evento largo cuenta varias veces en el número de eventos, pero no en las horas. Las horas en marcha de una referencia se calculan con las franjas registradas con esa referencia menos el tiempo no programado; las franjas sin ninguna parada no quedan en ICDelay, así que el porcentaje sobre horas programadas es aproximado. En algunas máquinas (por ejemplo Forte) la referencia alterna franja a franja porque se producen dos formatos a la vez. El punto de cambio se busca probando cada semana como corte y quedándose con el que mejor separa el antes y el después (prueba t de Welch), con cada evento limitado a 4 h para que uno solo muy largo no invente un cambio. Los componentes salen de leer los comentarios por palabras clave. Los datos muestran <b>cuándo</b> y <b>dónde</b> cambió algo; la causa raíz debe validarse con mantenimiento y producción.
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<script>// Motor de análisis de averías. Funciona en el navegador y en node (para pruebas).
+(function (root) {
+  const COMP = [
+    ['Variador / drive', /variador|\bdrive/],
+    ['Servo', /servo/],
+    ['Motor', /\bmotor/],
+    ['Sensor / fotocelda', /sensor|fotocel|proximidad/],
+    ['Encoder', /encoder/],
+    ['PLC / tarjeta / módulo', /\bplc\b|tarjeta|modulo|programa/],
+    ['Disparo / breaker', /dispar|disapro|breaker|guardamotor|totalizador/],
+    ['Comunicación / red', /comunicacion|profibus|profinet|ethernet|\bred\b/],
+    ['Banda / correa', /banda|correa/],
+    ['Rodamiento', /rodamiento|balinera|chumacera/],
+    ['Bomba de vacío', /bomba|vacio/],
+    ['Neumática (aire, cilindros, válvulas)', /neumat|\baire\b|fuga|manguera|valvula|cilindro|piston/],
+    ['Cuchilla / yunque', /cuchilla|afilad|yunke|yunque/],
+    ['Perforado', /perfora|punzon/],
+    ['Selle / temperatura', /selle|sellad|resistencia|temperatura|termocupla/],
+    ['Transmisión (reductor, cadena, polea)', /reductor|cadena|pi[nñ]on|polea|embrague|engranaje|transmision|trasmision/],
+    ['Adhesivo / dosificador', /adhesivo|pegante|\bgoma\b|dosificador/],
+    ['Rodillo', /rodillo/],
+    ['Taco / atasco', /\btaco|atasc|atore|atascamiento/],
+    ['Reviente / rotura de papel', /revient|rotura|se rompe|roto\b/],
+    ['Empalme', /empalm/],
+  ];
+  const TEMAS = [
+    ['Salpique de pasta en el rollo', /salpique|\bpastas?\b/],
+    ['Gomas en el rollo', /\bgomas?\b/],
+    ['Colas metidas', /colas? metidas?/],
+    ['Piques, picados y agujeros', /pique|picad|agujer/],
+    ['Defectos del rollo (contaminación, arrugas, empates…)', /contamina|puntos duros|mala formacion|arruga|franja humeda|bajo diametro|porosidad|empate|flapeo|rollo ovalado|mal embobinado/],
+    ['Revientes de papel', /revient|revienta/],
+    ['Falta de capacidad (empaque, box, pulmón lleno)', /falta (de )?capacidad|pulmon lleno|capacidad (de )?(empaque|box)/],
+    ['Baja velocidad / pérdida de eficiencia', /baja velocidad|rueda baja|reduccion (de )?(aceleracion|velocidad)|pierde eficiencia|trabaja (a )?baja|velocidad reducida/],
+    ['Tacos y atascos', /\btacos?\b|atasc|atore/],
+    ['Limpieza (túnel, rodillos, equipos)', /limpieza|limpiar/],
+    ['Corte, cuchillas y perforado', /cuchilla|mal corte|perforad|kit (de )?corte|yunque|yunke/],
+    ['Selle y paquetes abiertos', /selle|sellad|paquetes? abiertos?/],
+    ['Bandas, correas y transmisión', /banda|correa|transmision|trasmision|polea|cadena|pinon/],
+    ['Rodillos y cliché', /rodillo|cliche/],
+    ['Cambios de bobina, grado o referencia', /cambios? de (bobina|grado|referencia|producto|formato)|cambios? (bobina|grado|referencia)/],
+    ['Eléctrico y control (variador, motor, sensor, PLC…)', /variador|\bdrive|\bmotor|sensor|fotocel|\bplc\b|dispar|breaker|comunicacion|encoder|servo|tarjeta/],
+    ['Neumática y vacío', /bomba|vacio|neumat|\baire\b|valvula|cilindro|manguera|fuga/],
+    ['Adhesivo y dosificador', /adhesivo|pegante|dosificador|hot ?melt/],
+    ['Ajustes y calibración', /ajuste|calibra|cuadrar|graduar/],
+    ['Material de empaque (cartón, film, bolsas)', /carton|plegadiza|\bfilm\b|bolsa|corrugad|etiqueta|empaque defectuoso|material de empaque/],
+  ];
+  const STOP = new Set('de la el en y a por se con del los las al que no un una para es lo le su sin mas muy esta este fue hay ya pero como q x n son ser sus nos les tambien entre cual donde porque cuando desde hasta sobre tras hace hacer realiza realizan presenta presento genera'.split(' '));
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let T0 = Date.UTC(2026, 0, 5); // lunes de la semana del 1 de enero (se ajusta con los datos)
+  const dayOf = f => Math.round((Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10)) - T0) / 864e5);
+  const dateOf = i => { const d = new Date(T0 + i * 864e5); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
+  const monthOf = i => new Date(T0 + i * 864e5).getUTCMonth();
+
+  const FR = ['04 A 06', '06 A 08', '08 A 10', '10 A 12', '12 A 14', '14 A 16', '16 A 18', '18 A 20', '20 A 22', '22 A 24', '00 A 02', '02 A 04'];
+  const VENT = 3; // franjas de 2 h antes y después del cambio de grado (6 h)
+  const CATORD = ['Avería mecánica', 'Avería eléctrica', 'Paradas menores', 'Pérdidas de velocidad', 'Cambio de grado', 'Cambio de bobina (wipes)', 'Otras', 'No programado'];
+  // Datos crudos del script de PowerShell -> formato compacto
+  const CATMAP = { 'AVERIAS MECANICAS': 'Avería mecánica', 'AVERIAS ELECTRICAS': 'Avería eléctrica', 'PARADAS MENORES': 'Paradas menores', 'PERDIDAS DE VELOCIDAD': 'Pérdidas de velocidad', 'CAMBIOS DE GRADO': 'Cambio de grado', 'CAMBIOS (EN WIPES SOLO DE BOBINAS)': 'Cambio de bobina (wipes)', 'NO PROGRAMADO': 'No programado' };
+  const refName = r => { r = String(r || '').replace(/\s+/g, ' ').trim(); if (!r || /PROGRAMAD/i.test(r)) return ''; const m = r.match(/(\d{8})/); if (!m) return r; return m[1] + ' · ' + r.slice(m.index + 8).replace(/^[\s-]+|[\s-]+$/g, ''); };
+  function fromRaw(X) {
+    const dz = X.dic, y0 = Date.UTC(X.anio, 0, 1), dow = (new Date(y0).getUTCDay() + 6) % 7;
+    T0 = y0 - dow * 864e5;
+    const pls = new Map(), rows = [];
+    X.rows.forEach(r => {
+      const [fi, mi, fri, ci, si, moi, min, comi, pli, refi, prod] = r;
+      const maq = dz.maq[mi]; if (maq === 'SMX' || maq === 'ABCC' || !(min > 0)) return;
+      const fr = FR.indexOf(String(dz.franja[fri]).trim()); if (fr < 0) return;
+      const f = String(dz.fecha[fi]), d = Math.round((Date.UTC(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8)) - T0) / 864e5);
+      const cat = CATMAP[String(dz.cat[ci]).trim().toUpperCase()] || 'Otras';
+      if (!pls.has(pli)) pls.set(pli, { m: maq, slot: d * 12 + fr, ref: refName(dz.ref[refi]), prod: prod || 0, np: 0 });
+      const p = pls.get(pli); if (cat === 'No programado') p.np += min;
+      rows.push({ pli, cat, s: String(dz.sub[si]).replace(/\s+/g, ' ').trim(), mo: String(dz.mot[moi]).replace(/\s+/g, ' ').trim(), min, c: comi >= 0 ? String(dz.com[comi]).replace(/\s+/g, ' ').trim() : '' });
+    });
+    const plist = [...pls.entries()].sort((a, b) => a[1].m < b[1].m ? -1 : a[1].m > b[1].m ? 1 : a[1].slot - b[1].slot);
+    const pidx = new Map(); plist.forEach(([k], i) => pidx.set(k, i));
+    const dic = arr => { const u = [...new Set(arr)].sort(); const ix = new Map(u.map((v, i) => [v, i])); return [u, arr.map(v => ix.get(v))]; };
+    const D = {};
+    [D.maquinas, D.p_m] = dic(plist.map(x => x[1].m)); [D.refs, D.p_ref] = dic(plist.map(x => x[1].ref));
+    D.p_slot = plist.map(x => x[1].slot); D.p_np = plist.map(x => Math.min(120, Math.round(x[1].np * 10) / 10)); D.p_prod = plist.map(x => x[1].prod);
+    rows.sort((a, b) => plist[pidx.get(a.pli)][1].slot - plist[pidx.get(b.pli)][1].slot);
+    D.r_pl = rows.map(r => pidx.get(r.pli));
+    [D.cats, D.r_cat] = dic(rows.map(r => r.cat)); [D.subs, D.r_sub] = dic(rows.map(r => r.s)); [D.mots, D.r_mot] = dic(rows.map(r => r.mo));
+    D.r_min = rows.map(r => Math.round(r.min * 10) / 10);
+    const cu = [...new Set(rows.map(r => r.c).filter(Boolean))], ci = new Map(cu.map((c, i) => [c, i]));
+    D.coms = cu; D.r_com = rows.map(r => r.c ? ci.get(r.c) : -1);
+    D.anio = X.anio; D.generado = X.generado;
+    return D;
+  }
+
+  function prepare(D) {
+    if (D.rows && D.dic) D = fromRaw(D);
+    const pl = D.p_slot.map((sl, i) => ({ i, m: D.maquinas[D.p_m[i]], slot: sl, d: Math.floor(sl / 12), fi: ((sl % 12) + 12) % 12, ref: D.refs[D.p_ref[i]], np: D.p_np[i], prod: D.p_prod[i] }));
+    pl.forEach(p => { p.fr = FR[p.fi]; p.t = 'ABC'[Math.floor(p.fi / 4)]; p.bh = p.t + (p.fi % 4 + 1); p.run = Math.max(0, 120 - p.np); });
+    const rows = D.r_pl.map((pi, i) => {
+      const p = pl[pi], c = D.r_com[i] >= 0 ? D.coms[D.r_com[i]] : '', cat = D.cats[D.r_cat[i]], n = norm(c);
+      const k = [], tm = []; if (c) { COMP.forEach((q, j) => { if (q[1].test(n)) k.push(j); }); TEMAS.forEach((q, j) => { if (q[1].test(n)) tm.push(j); }); }
+      return { i, p, d: p.d, slot: p.slot, m: p.m, fr: p.fr, bh: p.bh, t: p.t, ref: p.ref, cat, tp: cat === 'Avería mecánica' ? 'M' : cat === 'Avería eléctrica' ? 'E' : 'O',
+        s: D.subs[D.r_sub[i]], mo: D.mots[D.r_mot[i]], min: D.r_min[i], c, k, tm, nc: c ? n : '', f: '' };
+    });
+    rows.forEach(r => { const dt = new Date(T0 + r.d * 864e5); r.f = dt.toISOString().slice(0, 10); });
+    const first = Math.min(...pl.map(p => p.d)), last = Math.max(...pl.map(p => p.d));
+    // Eventos de cambio de grado: C = categoría «Cambios de grado»; P = No programado por cambio de grado
+    const cgRows = rows.filter(r => r.cat === 'Cambio de grado' || (r.cat === 'No programado' && /CAMBIO DE GRADO/i.test(r.mo)));
+    const byM = new Map(); cgRows.forEach(r => { const cl = r.cat === 'Cambio de grado' ? 'C' : 'P'; const k = r.m + '|' + cl; if (!byM.has(k)) byM.set(k, []); byM.get(k).push(r); });
+    const cg = [];
+    byM.forEach((rs, k) => {
+      const [m, cl] = k.split('|'); rs.sort((a, b) => a.slot - b.slot); let cur = null;
+      rs.forEach(r => {
+        if (cur && r.slot - cur.s1 <= 1) { cur.s1 = r.slot; cur.min += r.min; cur.rows.push(r); }
+        else { if (cur) cg.push(cur); cur = { m, cl, s0: r.slot, s1: r.slot, min: r.min, rows: [r] }; }
+      });
+      if (cur) cg.push(cur);
+    });
+    const plIdx = new Map(); pl.forEach(p => plIdx.set(p.m + '|' + p.slot, p));
+    const rIdx = new Map(); rows.forEach(r => { const k = r.m + '|' + r.slot; if (!rIdx.has(k)) rIdx.set(k, []); rIdx.get(k).push(r); });
+    const modeRef = (m, a, b) => { const c = {}; for (let s = a; s <= b; s++) { const p = plIdx.get(m + '|' + s); if (p && p.ref) c[p.ref] = (c[p.ref] || 0) + 1; } const e = Object.entries(c).sort((x, y) => y[1] - x[1]); return e.length ? e[0][0] : ''; };
+    rows.forEach(r => { r.post = null; r.pre = null; });
+    cg.forEach((e, i) => {
+      e.i = i; e.d = Math.floor(e.s0 / 12); e.f = e.rows[0].f; e.t = e.rows[0].bh;
+      const mc = {}; e.rows.forEach(r => mc[r.mo] = (mc[r.mo] || 0) + r.min); e.mot = Object.entries(mc).sort((a, b) => b[1] - a[1])[0][0];
+      e.c = [...new Set(e.rows.map(r => r.c).filter(Boolean))].join(' / ').slice(0, 220);
+      e.de = modeRef(e.m, e.s0 - 3, e.s0 - 1) || modeRef(e.m, e.s0, e.s0); e.a = modeRef(e.m, e.s1 + 1, e.s1 + 3) || modeRef(e.m, e.s1, e.s1);
+      e.antes = []; e.despues = [];
+      if (e.cl !== 'C') return;
+      for (let k = 1; k <= VENT; k++) {
+        (rIdx.get(e.m + '|' + (e.s0 - k)) || []).forEach(r => { e.antes.push(r); if (!r.pre) r.pre = e; });
+        (rIdx.get(e.m + '|' + (e.s1 + k)) || []).forEach(r => { e.despues.push(r); if (!r.post) r.post = e; });
+      }
+    });
+    return { rows, pl, first, last, maquinas: D.maquinas, cg, refs: D.refs.filter(Boolean), anio: D.anio || new Date(T0 + 7 * 864e5).getUTCFullYear(), generado: D.generado || '' };
+  }
+
+  // Serie semanal con exposición en días (la última semana puede estar incompleta)
+  function weekly(rows, first, last, cap) {
+    const W0 = Math.floor(first / 7), W1 = Math.floor(last / 7), n = W1 - W0 + 1;
+    const min = new Array(n).fill(0), cmin = new Array(n).fill(0), cnt = new Array(n).fill(0), exp = new Array(n).fill(7), me = new Array(n).fill(0), bc = new Array(n).fill(0).map(() => new Array(CATORD.length).fill(0));
+    exp[0] = 7 - (first - W0 * 7); exp[n - 1] = last - W1 * 7 + 1 - (n === 1 ? (first - W0 * 7) : 0);
+    rows.forEach(r => { const w = Math.floor(r.d / 7) - W0; if (w < 0 || w >= n) return; min[w] += r.min; cmin[w] += Math.min(r.min, cap); cnt[w]++; if (r.tp === 'M') me[w] += r.min; bc[w][CATORD.indexOf(r.cat)] += r.min; });
+    return { W0, n, min, cmin, cnt, exp, me, bc };
+  }
+
+  // Mejor punto de quiebre (una media antes, otra después). Devuelve estadístico t de Welch.
+  function bestSplit(v, exp, lo, hi, minSeg) {
+    let best = null;
+    for (let k = lo + minSeg; k <= hi - minSeg; k++) {
+      const a = stats(v, exp, lo, k), b = stats(v, exp, k, hi);
+      const se = Math.sqrt(a.v / a.n + b.v / b.n) || 1e-9;
+      const t = (b.mean - a.mean) / se;
+      if (!best || Math.abs(t) > Math.abs(best.t)) best = { k, t, a, b };
+    }
+    return best;
+  }
+  function stats(v, exp, lo, hi) {
+    let s = 0, e = 0; const r = [];
+    for (let i = lo; i < hi; i++) { const x = v[i] / exp[i] * 7; r.push(x); s += v[i]; e += exp[i]; }
+    const mean = s / e * 7; let q = 0; r.forEach(x => q += (x - mean) ** 2);
+    return { mean, v: q / Math.max(1, r.length - 1), n: r.length };
+  }
+
+  function segInfo(rows, d0, d1) { // [d0, d1)
+    const rs = rows.filter(r => r.d >= d0 && r.d < d1), days = d1 - d0;
+    const min = rs.reduce((s, r) => s + r.min, 0);
+    return { rows: rs, days, min, n: rs.length, perWeek: min / days * 7, every: rs.length ? days / rs.length : null };
+  }
+
+  // Analiza el cambio de una entidad (máquina o equipo)
+  function change(rows, first, last, opt) {
+    const cap = opt.cap || 240;
+    const w = weekly(rows, first, last, cap);
+    const sp = bestSplit(w.cmin, w.exp, 0, w.n, opt.minSeg || 5);
+    if (!sp) return null;
+    const dSplit = (w.W0 + sp.k) * 7;
+    const A = segInfo(rows, first, dSplit), B = segInfo(rows, dSplit, last + 1);
+    const ratio = (B.perWeek + 1) / (A.perWeek + 1);
+    return { t: sp.t, k: sp.k, dSplit, A, B, ratio, w };
+  }
+
+  function topComp(rs) { const c = new Array(COMP.length).fill(0); rs.forEach(r => r.k.forEach(j => c[j]++)); return c; }
+
+  // Qué arrancó el cambio: la avería más larga del equipo entre 10 días antes y 14 después del quiebre
+  function trigger(rows, dSplit) {
+    const win = rows.filter(r => r.d >= dSplit - 10 && r.d < dSplit + 14);
+    if (!win.length) return null;
+    const conC = win.filter(r => r.c.length > 8);
+    return (conC.length ? conC : win).slice().sort((a, b) => b.min - a.min)[0];
+  }
+
+  // Rachas: el mismo componente falla varias veces seguidas en el mismo equipo (huecos <= 5 días)
+  function rachas(rows, first, last) {
+    const out = [], g = new Map();
+    rows.forEach(r => r.k.forEach(j => { const key = r.m + '|' + r.s + '|' + j; if (!g.has(key)) g.set(key, []); g.get(key).push(r); }));
+    const byEq = new Map(); rows.forEach(r => { const k = r.m + '|' + r.s; if (!byEq.has(k)) byEq.set(k, []); byEq.get(k).push(r); });
+    g.forEach((rs, key) => {
+      rs.sort((a, b) => a.d - b.d);
+      let cur = [rs[0]];
+      const flush = () => {
+        const n = cur.length, min = cur.reduce((s, r) => s + r.min, 0);
+        const base = rs.length / Math.max(1, last - first + 1), span = cur[n - 1].d - cur[0].d + 1;
+        if ((n >= 3 || (n >= 2 && min >= 150)) && n / span >= 3 * base) {
+          const [m, s, j] = key.split('|'); const d0 = cur[0].d, d1 = cur[n - 1].d;
+          const eq = byEq.get(m + '|' + s);
+          const bDays = Math.min(60, d0 - first), aDays = Math.min(60, last - d1);
+          const before = bDays >= 14 ? eq.filter(r => r.d >= d0 - bDays && r.d < d0).reduce((x, r) => x + r.min, 0) / bDays * 7 : null;
+          const after = aDays >= 21 ? eq.filter(r => r.d > d1 && r.d <= d1 + aDays).reduce((x, r) => x + r.min, 0) / aDays * 7 : null;
+          const ej = cur.filter(r => r.c.length > 8).sort((a, b) => b.min - a.min)[0] || cur[0];
+          out.push({ m, s, comp: COMP[+j][0], d0, d1, n, min, ej, before, after, aDays });
+        }
+      };
+      for (let i = 1; i < rs.length; i++) {
+        if (rs[i].d - rs[i - 1].d <= 5 && rs[i].d - cur[0].d <= 14) cur.push(rs[i]); else { flush(); cur = [rs[i]]; }
+      }
+      flush();
+    });
+    // una racha por equipo/periodo: si dos componentes describen las mismas averías, quedarse con la de más minutos
+    out.sort((a, b) => b.min - a.min);
+    const kept = [];
+    out.forEach(x => { if (!kept.some(y => y.m === x.m && y.s === x.s && x.d0 <= y.d1 && y.d0 <= x.d1)) kept.push(x); });
+    return kept;
+  }
+
+  function compDelta(A, B) {
+    const ca = topComp(A.rows), cb = topComp(B.rows);
+    return COMP.map((p, j) => ({ j, name: p[0], a: ca[j], b: cb[j], ra: ca[j] / A.days * 30, rb: cb[j] / B.days * 30 }))
+      .filter(x => x.b >= 3 && x.rb > x.ra * 1.8).sort((x, y) => (y.rb - y.ra) - (x.rb - x.ra));
+  }
+
+  function groupBy(rs, f) { const m = new Map(); rs.forEach(r => { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; }
+  const sum = rs => rs.reduce((s, r) => s + r.min, 0);
+
+  const catOk = (cat, sel) => sel === 'Todas' ? cat !== 'No programado' : sel === 'Averías' ? (cat === 'Avería mecánica' || cat === 'Avería eléctrica') : cat === sel;
+  function filtrar(P, F, sinMom) {
+    return P.rows.filter(r => (F.maq === 'Todas' || r.m === F.maq) && catOk(r.cat, F.cat) && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot) && (!F.ref || r.ref === F.ref)
+      && (sinMom || F.mom === 'Todas' || (F.mom === 'post' ? r.post : !r.post)));
+  }
+  function analyze(P, F) {
+    const maq = F.maq, tipo = F.cat, mom = F.mom;
+    let rows = filtrar(P, F);
+    const plSel = P.pl.filter(p => (maq === 'Todas' || p.m === maq) && (!F.ref || p.ref === F.ref));
+    const { first, last } = P; const days = last - first + 1;
+    const R = { maq, tipo, rows, first, last, days, total: sum(rows), n: rows.length, F };
+    R.runMin = plSel.reduce((x, p) => x + p.run, 0);
+    // Panorama por categoría (ignora el filtro de categoría, subcategoría y motivo)
+    const base = P.rows.filter(r => (maq === 'Todas' || r.m === maq) && (!F.ref || r.ref === F.ref));
+    R.porCat = CATORD.map(c => { const rs = base.filter(r => r.cat === c); const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); return { c, min: sum(rs), n: rs.length, months }; }).filter(x => x.n);
+    R.catMaq = [...groupBy(base.filter(r => r.cat !== 'No programado'), r => r.m).entries()].map(([m, rs]) => ({ m, total: sum(rs), cats: CATORD.map(c => sum(rs.filter(r => r.cat === c))) })).sort((a, b) => b.total - a.total);
+    R.runMaq = {}; P.pl.forEach(p => { if (!F.ref || p.ref === F.ref) R.runMaq[p.m] = (R.runMaq[p.m] || 0) + p.run; });
+    R.cats = CATORD;
+    R.weekly = weekly(rows, first, last, 1e9);
+
+    // Cambio general (máquina o planta)
+    const ch = change(rows, first, last, { minSeg: 5 });
+    R.cambio = mom !== 'post' && ch && Math.abs(ch.t) >= 2.2 && (ch.ratio >= 1.3 || ch.ratio <= 1 / 1.3) ? ch : null;
+    if (R.cambio) {
+      // ¿Qué equipos explican el cambio?
+      const g = groupBy(rows, r => (maq === 'Todas' ? r.m + ' · ' : '') + r.s + (tipo === 'Todas' ? ' (' + r.cat.toLowerCase() + ')' : ''));
+      const A = ch.A, B = ch.B;
+      R.cambio.aportes = [...g.entries()].map(([k, rs]) => {
+        const a = sum(rs.filter(r => r.d < ch.dSplit)) / A.days * 7, b = sum(rs.filter(r => r.d >= ch.dSplit)) / B.days * 7;
+        return { k, a, b, delta: b - a };
+      }).sort((x, y) => (ch.ratio > 1 ? y.delta - x.delta : x.delta - y.delta)).slice(0, 5);
+      R.cambio.comp = compDelta(A, B);
+      R.cambio.mot = [...groupBy(rows, r => r.mo).entries()].map(([k, rs]) => {
+        const a = sum(rs.filter(r => r.d < ch.dSplit)) / A.days * 7, b = sum(rs.filter(r => r.d >= ch.dSplit)) / B.days * 7;
+        return { k, a, b, delta: b - a };
+      }).sort((x, y) => (ch.ratio > 1 ? y.delta - x.delta : x.delta - y.delta)).slice(0, 3);
+    }
+
+    // Cambios por equipo
+    const eq = groupBy(rows, r => r.m + '|' + r.s + '|' + (r.cat.startsWith('Avería') ? 'Averías' : r.cat));
+    R.equipos = [...eq.entries()].map(([k, rs]) => {
+      const [m, s, cat] = k.split('|');
+      const e = { m, s, cat, rows: rs, total: sum(rs), n: rs.length };
+      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); e.months = months;
+      // repetición: % de averías seguidas de otra del mismo equipo en <=2 días
+      const ds = rs.map(r => r.d).sort((a, b) => a - b); let rep = 0;
+      for (let i = 1; i < ds.length; i++) if (ds[i] - ds[i - 1] <= 2) rep++;
+      e.rep = ds.length > 1 ? rep / (ds.length - 1) : 0;
+      e.every = e.n ? days / e.n : null;
+      if (mom !== 'post' && e.total >= 240 && e.n >= 8) {
+        const c = change(rs, first, last, { minSeg: 5, cap: 180 });
+        if (c && Math.abs(c.t) >= 2.6 && (c.B.n >= 4 || c.ratio < 1)) {
+          if (c.ratio >= 1.8 && c.B.perWeek >= 15) { e.cambio = c; e.dir = 'up'; }
+          else if (c.ratio <= 1 / 1.8 && c.A.perWeek >= 15) { e.cambio = c; e.dir = 'down'; }
+        }
+        if (e.cambio) {
+          e.trig = e.dir === 'up' ? trigger(rs, c.dSplit) : null;
+          e.comp = compDelta(c.A, c.B);
+          const ca = topComp(c.A.rows), cb = topComp(c.B.rows);
+          e.compB = COMP.map((p, j) => ({ name: p[0], b: cb[j], a: ca[j] })).filter(x => x.b >= 2).sort((x, y) => y.b - x.b).slice(0, 3);
+        }
+      }
+      // Alerta reciente: últimas 6 semanas vs el resto del año
+      const cut = last - 41;
+      const ra = sum(rs.filter(r => r.d < cut)) / (cut - first) * 7, rb = sum(rs.filter(r => r.d >= cut)) / 42 * 7;
+      e.reciente = { a: ra, b: rb, nb: rs.filter(r => r.d >= cut).length };
+      return e;
+    }).sort((a, b) => b.total - a.total);
+
+    // Componentes por mes
+    const cm = COMP.map(() => new Array(12).fill(0)), cmin = new Array(COMP.length).fill(0);
+    rows.forEach(r => r.k.forEach(j => { cm[j][monthOf(r.d)]++; cmin[j] += r.min; }));
+    R.comp = COMP.map((p, j) => ({ name: p[0], months: cm[j], n: cm[j].reduce((a, b) => a + b, 0), min: cmin[j] })).filter(x => x.n > 0).sort((a, b) => b.min - a.min);
+
+    // Motivos con tendencia (primer semestre vs últimos meses)
+    R.motivos = [...groupBy(rows, r => r.mo).entries()].map(([k, rs]) => {
+      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
+      return { k, total: sum(rs), n: rs.length, months };
+    }).sort((a, b) => b.total - a.total);
+
+    R.rachas = rachas(rows, first, last);
+    R.refs = analyzeRefs(P, F);
+    R.tec = analyzeTec(rows, first, last);
+    R.turnos = ['A', 'B', 'C'].map(t => { const rs = rows.filter(r => r.t === t); return { t, min: sum(rs), n: rs.length }; });
+    const frs = ['04 A 06', '06 A 08', '08 A 10', '10 A 12', '12 A 14', '14 A 16', '16 A 18', '18 A 20', '20 A 22', '22 A 24', '00 A 02', '02 A 04'];
+    R.franjas = frs.map(f => { const rs = rows.filter(r => r.fr === f); return { f, min: sum(rs), n: rs.length }; });
+    R.cg = analyzeCG(P, F);
+    R.maquinas = [...groupBy(rows, r => r.m).entries()].map(([k, rs]) => ({ k, min: sum(rs), n: rs.length })).sort((a, b) => b.min - a.min);
+    return R;
+  }
+
+  function analyzeCG(P, F) {
+    const maq = F.maq;
+    const ok = r => catOk(r.cat, F.cat) && r.cat !== 'Cambio de grado' && r.cat !== 'No programado' && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot);
+    const ev = P.cg.filter(e => (maq === 'Todas' || e.m === maq) && (!F.ref || e.de === F.ref || e.a === F.ref));
+    const C = ev.filter(e => e.cl === 'C'), Pp = ev.filter(e => e.cl === 'P');
+    const s = a => a.reduce((x, e) => x + e.min, 0);
+    const months = new Array(12).fill(0).map(() => ({ C: 0, P: 0 }));
+    const nMes = new Array(12).fill(0);
+    ev.forEach(e => { months[monthOf(e.d)][e.cl] += e.min; if (e.cl === 'C') nMes[monthOf(e.d)]++; });
+    const porMaq = [...groupBy(ev, e => e.m).entries()].map(([m, es]) => {
+      const c = es.filter(e => e.cl === 'C'), p = es.filter(e => e.cl === 'P');
+      const ant = c.flatMap(e => e.antes).filter(ok), des = c.flatMap(e => e.despues).filter(ok);
+      return { m, nC: c.length, minC: s(c), nP: p.length, minP: s(p),
+        nAnt: ant.length, minAnt: sum(ant), nDes: des.length, minDes: sum(des),
+        pAnt: c.length ? c.filter(e => e.antes.some(ok)).length / c.length : 0,
+        pDes: c.length ? c.filter(e => e.despues.some(ok)).length / c.length : 0 };
+    }).sort((a, b) => (b.minC + b.minP) - (a.minC + a.minP));
+    // equipos que fallan después de un cambio de grado
+    const des = C.flatMap(e => e.despues.map(r => ({ r, e }))).filter(x => ok(x.r)), ant = C.flatMap(e => e.antes).filter(ok);
+    const eqs = [...groupBy(des, x => x.r.m + '|' + x.r.s).entries()].map(([k, xs]) => {
+      const [m, se] = k.split('|'); const a = ant.filter(r => r.m === m && r.s === se);
+      const ej = xs.map(x => x.r).filter(r => r.c.length > 8).sort((p, q) => q.min - p.min)[0];
+      return { m, s: se, n: xs.length, min: xs.reduce((t, x) => t + x.r.min, 0), nA: a.length, minA: sum(a), ej, eventos: new Set(xs.map(x => x.e.i)).size };
+    }).sort((a, b) => (b.min - b.minA) - (a.min - a.minA));
+    const pares = [...groupBy(ev.filter(e => e.cl === 'C' && e.de && e.a), e => e.m + '|' + e.de + '|' + e.a).entries()].map(([k, es]) => {
+      const [m, de, a] = k.split('|'); return { m, de, a, n: es.length, min: s(es), prom: s(es) / es.length };
+    }).sort((x, y) => y.min - x.min);
+    const porRef = [...groupBy(ev.filter(e => e.cl === 'C' && e.a), e => e.m + '|' + e.a).entries()].map(([k, es]) => {
+      const [m, a] = k.split('|'); return { m, a, n: es.length, min: s(es), prom: s(es) / es.length };
+    }).sort((x, y) => y.prom - x.prom);
+    const motivos = [...groupBy(ev, e => e.mot).entries()].map(([k, es]) => ({ k, n: es.length, min: s(es), cl: es[0].cl })).sort((a, b) => b.min - a.min);
+    return { pares, porRef, nMes, C, P: Pp, minC: s(C), minP: s(Pp), months, porMaq, eqs, motivos,
+      largos: ev.slice().sort((a, b) => b.min - a.min).slice(0, 15),
+      ant: { n: ant.length, min: sum(ant) }, des: { n: des.length, min: des.reduce((t, x) => t + x.r.min, 0) } };
+  }
+
+  // Pérdidas por referencia, normalizadas por horas en marcha (franjas con la referencia, menos lo no programado)
+  function analyzeRefs(P, F) {
+    const pls = P.pl.filter(p => p.ref && (F.maq === 'Todas' || p.m === F.maq));
+    const run = new Map(), runM = new Map(), prod = new Map();
+    pls.forEach(p => { const k = p.m + '|' + p.ref; run.set(k, (run.get(k) || 0) + p.run); runM.set(p.m, (runM.get(p.m) || 0) + p.run); prod.set(k, (prod.get(k) || 0) + p.prod); });
+    const rs = P.rows.filter(r => r.ref && (F.maq === 'Todas' || r.m === F.maq) && r.cat !== 'No programado');
+    const loss = new Map(), lossM = new Map();
+    const key4 = r => r.cat.startsWith('Avería') ? 0 : r.cat === 'Paradas menores' ? 1 : r.cat === 'Pérdidas de velocidad' ? 2 : 3;
+    rs.forEach(r => { const k = r.m + '|' + r.ref; if (!loss.has(k)) loss.set(k, [0, 0, 0, 0]); loss.get(k)[key4(r)] += r.min; if (!lossM.has(r.m)) lossM.set(r.m, [0, 0, 0, 0]); lossM.get(r.m)[key4(r)] += r.min; });
+    const sel = r => catOk(r.cat, F.cat) && (!F.sub || r.s === F.sub) && (!F.mot || r.mo === F.mot);
+    const fsel = new Map(), fselM = new Map(); rs.filter(sel).forEach(r => { const k = r.m + '|' + r.ref; fsel.set(k, (fsel.get(k) || 0) + r.min); fselM.set(r.m, (fselM.get(r.m) || 0) + r.min); });
+    const top = new Map(); rs.filter(sel).forEach(r => { const k = r.m + '|' + r.ref; if (!top.has(k)) top.set(k, new Map()); const t = top.get(k); t.set(r.s + ' — ' + r.mo, (t.get(r.s + ' — ' + r.mo) || 0) + r.min); });
+    return [...run.entries()].map(([k, h]) => {
+      const [m, ref] = k.split('|'); const l = loss.get(k) || [0, 0, 0, 0], lm = lossM.get(m) || [0, 0, 0, 0], hm = runM.get(m) || 1;
+      const sl = fsel.get(k) || 0, slm = fselM.get(m) || 0;
+      const rate = sl / Math.max(h, 1) * 480, rateM = slm / hm * 480;
+      const tp = top.get(k) ? [...top.get(k).entries()].sort((a, b) => b[1] - a[1])[0] : null;
+      return { m, ref, run: h, prod: prod.get(k) || 0, l, lm, hm, sel: sl, rate, rateM, idx: rateM ? rate / rateM : 0, top: tp };
+    }).filter(x => x.run >= 120).sort((a, b) => b.sel - a.sel);
+  }
+
+  // Lo que dicen los técnicos
+  function analyzeTec(rows, first, last) {
+    const con = rows.filter(r => r.c);
+    const T = { conN: con.length, n: rows.length, conMin: sum(con), min: sum(rows) };
+    const cut = last - 90;
+    T.temas = TEMAS.map((q, j) => {
+      const rs = con.filter(r => r.tm.includes(j)); if (!rs.length) return null;
+      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
+      const donde = [...groupBy(rs, r => r.m + ' · ' + r.s).entries()].map(([k, x]) => ({ k, min: sum(x), n: x.length })).sort((a, b) => b.min - a.min).slice(0, 4);
+      const motivos = [...groupBy(rs, r => r.mo).entries()].map(([k, x]) => ({ k, min: sum(x) })).sort((a, b) => b.min - a.min).slice(0, 3);
+      const vistos = new Set(), citas = [];
+      rs.slice().sort((a, b) => b.min - a.min).forEach(r => { const key = r.nc.slice(0, 40); if (citas.length < 8 && !vistos.has(key) && r.c.length > 15) { vistos.add(key); citas.push(r); } });
+      const rec = rs.filter(r => r.d > cut).reduce((x, r) => x + r.min, 0) / 90 * 30, ant = rs.filter(r => r.d <= cut).reduce((x, r) => x + r.min, 0) / Math.max(1, cut - first + 1) * 30;
+      const turnos = ['A', 'B', 'C'].map(t => sum(rs.filter(r => r.t === t)));
+      return { name: q[0], j, min: sum(rs), n: rs.length, months, donde, motivos, citas, rec, ant, turnos };
+    }).filter(Boolean).sort((a, b) => b.min - a.min);
+    // frases que más se repiten (2 y 3 palabras), pesadas por minutos
+    const big = new Map();
+    con.forEach(r => {
+      const w = (r.nc.match(/[a-z]{3,}/g) || []).filter(x => !STOP.has(x));
+      const seen = new Set();
+      for (let i = 0; i < w.length - 1; i++) {
+        const b2 = w[i] + ' ' + w[i + 1]; if (!seen.has(b2)) { seen.add(b2); const o = big.get(b2) || { min: 0, n: 0 }; o.min += r.min; o.n++; big.set(b2, o); }
+        if (i < w.length - 2) { const b3 = b2 + ' ' + w[i + 2]; if (!seen.has(b3)) { seen.add(b3); const o = big.get(b3) || { min: 0, n: 0 }; o.min += r.min; o.n++; big.set(b3, o); } }
+      }
+    });
+    let fr = [...big.entries()].filter(([k, o]) => o.n >= 5).map(([k, o]) => ({ k, ...o })).sort((a, b) => b.min - a.min);
+    const out = [];
+    for (const x of fr) { if (out.length >= 24) break; if (out.some(y => y.k.includes(x.k) || x.k.includes(y.k))) continue; out.push(x); }
+    T.frases = out;
+    return T;
+  }
+
+  const api = { prepare, analyze, filtrar, catOk, CATORD, COMP, TEMAS, MES, dateOf, monthOf, norm, t0: () => T0 };
+  if (typeof module !== 'undefined') module.exports = api; else root.AV = api;
+})(this);
+</script>
+<script>
+{
+const DATA = /*__DATOS__*/null;
+const P = AV.prepare(DATA);
+const ST = { maq: 'Todas', cat: 'Todas', sub: '', mot: '', ref: '', mom: 'Todas', q: '' };
+if (!DATA) document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Esta es la plantilla: el script de actualización diaria le agrega los datos.</p>';
+const COL = { 'Avería mecánica': '#1F5FAD', 'Avería eléctrica': '#F3762A', 'Paradas menores': '#0E9F8E', 'Pérdidas de velocidad': '#D9A400', 'Cambio de grado': '#032339', 'Cambio de bobina (wipes)': '#8A9BAE', 'Otras': '#C9CFD6', 'No programado': '#DDE2E8' };
+const QUE = { Todas: 'las pérdidas', 'Averías': 'las averías', 'Avería mecánica': 'las averías mecánicas', 'Avería eléctrica': 'las averías eléctricas', 'Paradas menores': 'las paradas menores', 'Pérdidas de velocidad': 'las pérdidas de velocidad', 'Cambio de grado': 'los cambios de grado', 'Cambio de bobina (wipes)': 'los cambios de bobina', 'No programado': 'el tiempo no programado', 'Otras': 'otras paradas' };
+const $ = id => document.getElementById(id);
+const nf = (x, d = 0) => (+x || 0).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+const H = m => { const h = m / 60; return h >= 10 ? nf(h) + ' h' : nf(h, 1) + ' h'; };
+const Mi = m => m >= 120 ? H(m) : nf(m) + ' min';
+const cada = d => d == null ? 'casi nunca' : d < 1.5 ? (d < 1 ? 'más de una vez al día' : 'casi a diario') : 'cada ' + nf(d, d < 10 ? 1 : 0) + ' días';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => { s = String(s).trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+const eqName = s => s.includes(' · ') ? s.split(' · ')[0] + ' · ' + cap(s.split(' · ').slice(1).join(' · ').replace(/\s+/g, ' ')) : cap(s.replace(/\s+/g, ' '));
+const apName = k => { const m = k.match(/^(.*) \(([^)]*)\)$/); return m && dupCat(m[1].split(' · ').pop(), m[2]) ? eqName(m[1]) : eqName(k); };
+const motName = s => cap(String(s).replace(/^(AM|AE|MP|EP|PM|CG|PV)\s*-\s*/i, ''));
+const dupCat = (s, cat) => AV.norm(s).slice(0, 7) === AV.norm(cat).slice(0, 7);
+const eqCat = (s, cat) => esc(eqName(s)) + (dupCat(s, cat) ? '' : ' (' + esc(cat.toLowerCase()) + ')');
+const refShort = r => r ? r.replace(' · ', ' ') : '—';
+const cut = (s, n = 140) => s.length > n ? s.slice(0, n).replace(/\s\S*$/, '') + '…' : s;
+const fecha = f => { const [y, m, d] = f.split('-'); return +d + ' ' + AV.MES[+m - 1]; };
+const tip = $('tip');
+function showTip(e, h) { tip.innerHTML = h; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - 340) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; }
+document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (t) showTip(e, t.getAttribute('data-tip')); else tip.style.display = 'none'; });
+document.addEventListener('mousemove', e => { if (tip.style.display === 'block') showTip(e, tip.innerHTML); });
+const LMF = (() => { const d = new Date(AV.t0() + P.last * 864e5); return d.getUTCDate() >= 20 ? d.getUTCMonth() : d.getUTCMonth() - 1; })();
+const MPART = LMF < AV.monthOf(P.last);
+const INI = Math.max(0, AV.monthOf(P.first));
+const partNote = () => MPART ? ` ${cap(AV.MES[LMF + 1])} no se muestra porque aún va incompleto.` : '';
+
+$('titulo').textContent = 'Análisis de paradas ICDelay · ' + P.anio;
+$('rango').textContent = 'Acumulado ' + P.anio + ' · del ' + AV.dateOf(P.first) + ' al ' + AV.dateOf(P.last) + ' · ' + nf(P.rows.length) + ' paradas · 8 máquinas de conversión' + (P.generado ? ' · actualizado ' + P.generado : '');
+const totM = m => P.rows.filter(r => r.m === m && r.cat !== 'No programado').reduce((s, r) => s + r.min, 0);
+const maqs = ['Todas', ...P.maquinas.slice().sort((a, b) => totM(b) - totM(a))];
+const cats = ['Todas', 'Averías', ...AV.CATORD];
+function chips(el, opts, key, labels) {
+  $(el).innerHTML = opts.map(o => `<button class="chip${ST[key] === o ? ' on' : ''}" data-v="${esc(o)}">${esc(labels && labels[o] ? labels[o] : o)}</button>`).join('');
+  $(el).querySelectorAll('.chip').forEach(b => b.onclick = () => set({ [key]: b.dataset.v }));
+}
+function set(o) {
+  Object.assign(ST, o);
+  if ('maq' in o) { ST.ref = o.ref || ''; }
+  if ('maq' in o || 'cat' in o) { if (!('sub' in o)) ST.sub = ''; if (!('mot' in o)) ST.mot = ''; }
+  if ('sub' in o && !('mot' in o)) ST.mot = '';
+  ST.q = ''; $('q').value = '';
+  render();
+}
+function selects() {
+  const base = P.rows.filter(r => (ST.maq === 'Todas' || r.m === ST.maq) && AV.catOk(r.cat, ST.cat) && (!ST.ref || r.ref === ST.ref));
+  const tally = (rs, f) => { const m = new Map(); rs.forEach(r => m.set(f(r), (m.get(f(r)) || 0) + r.min)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const opt = (arr, cur, all, lab) => `<option value="">${all}</option>` + arr.map(([v, mn]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(lab ? lab(v) : v)} (${H(mn)})</option>`).join('');
+  $('fSub').innerHTML = opt(tally(base, r => r.s), ST.sub, 'Todas');
+  $('fMot').innerHTML = opt(tally(base.filter(r => !ST.sub || r.s === ST.sub), r => r.mo), ST.mot, 'Todos', motName);
+  const rb = P.rows.filter(r => r.ref && (ST.maq === 'Todas' || r.m === ST.maq) && AV.catOk(r.cat, ST.cat));
+  $('fRef').innerHTML = opt(tally(rb, r => r.ref), ST.ref, 'Todas', refShort);
+}
+$('fSub').onchange = e => set({ sub: e.target.value });
+$('fMot').onchange = e => set({ mot: e.target.value });
+$('fRef').onchange = e => set({ ref: e.target.value });
+$('reset').onclick = () => set({ maq: 'Todas', cat: 'Todas', sub: '', mot: '', ref: '' });
+
+function render() {
+  chips('fMaq', maqs, 'maq');
+  chips('fCat', cats, 'cat', { Todas: 'Todas (sin no programado)', 'Averías': 'Averías (mec. + eléc.)' });
+  selects();
+  const R = AV.analyze(P, ST);
+  window.R = R;
+  const partes = [ST.maq === 'Todas' ? 'Todas las máquinas' : ST.maq, ST.cat === 'Todas' ? 'todas las categorías (sin no programado)' : ST.cat, ST.sub && 'subcategoría ' + cap(ST.sub), ST.mot && 'motivo ' + motName(ST.mot), ST.ref && 'referencia ' + refShort(ST.ref), false].filter(Boolean);
+  $('selInfo').innerHTML = 'Viendo: <b>' + partes.map(esc).join(' · ') + '</b>';
+  kpis(R); frases(R); panorama(R); semanal(R); tecSec(R); cgSec(R); refsSec(R); cambios(R); rachas(R); heatEq(R); motivos(R); turnos(R); detalle(R);
+}
+
+function kpis(R) {
+  const last4 = R.rows.filter(r => r.d > R.last - 28).reduce((s, r) => s + r.min, 0) / 28 * 7;
+  const prev = R.rows.filter(r => r.d <= R.last - 28).reduce((s, r) => s + r.min, 0) / (R.days - 28) * 7;
+  const dv = prev ? (last4 / prev - 1) * 100 : 0;
+  $('kpis').innerHTML = [
+    [nf(R.total / 60) + ' <small>h</small>', 'Tiempo perdido en la selección'],
+    [nf(R.runMin ? R.total / R.runMin * 100 : 0, 1) + ' <small>%</small>', 'De las horas programadas (aprox.)'],
+    [nf(R.n), 'Eventos registrados'],
+    [nf(R.total / 60 / R.days, 1) + ' <small>h/día</small>', 'Promedio por día'],
+    [nf(R.n ? R.total / R.n : 0) + ' <small>min</small>', 'Duración promedio por evento'],
+    [`<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${nf(Math.abs(dv))} %</span>`, 'Últimas 4 semanas vs. promedio del año (' + H(last4) + '/sem vs ' + H(prev) + '/sem)', 1],
+  ].map(k => `<div class="kpi${k[2] ? ' hl' : ''}"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+}
+
+function frases(R) {
+  const F = [], sel = R.maq === 'Todas' ? 'la planta' : R.maq, que = QUE[ST.cat] || 'las pérdidas';
+  if (!R.n) { $('frases').innerHTML = '<div class="empty">Sin eventos para esta selección.</div>'; return; }
+  // 0. Panorama
+  if (ST.cat === 'Todas' && !ST.sub && !ST.mot) {
+    const pc = R.porCat.filter(c => c.c !== 'No programado').sort((a, b) => b.min - a.min), tot = pc.reduce((s, c) => s + c.min, 0);
+    if (pc.length > 1) F.push(['', '🧭', `<b>${cap(sel)}${ST.ref ? ' con la referencia ' + esc(refShort(ST.ref)) : ''} pierde ${H(tot)} en el año (sin contar lo no programado).</b> ${pc.slice(0, 3).map(c => `${c.c.toLowerCase()} ${nf(c.min / tot * 100)} %`).join(', ')}. Las averías, que son lo que ve mantenimiento, son el ${nf(pc.filter(c => c.c.startsWith('Avería')).reduce((s, c) => s + c.min, 0) / tot * 100)} %.`]);
+  }
+  const c = R.cambio;
+  if (c) {
+    const subio = c.ratio > 1;
+    const ap = c.aportes.filter(a => subio ? a.delta > 0 : a.delta < 0).slice(0, 3);
+    const totD = c.B.perWeek - c.A.perWeek, pct = ap.reduce((s, a) => s + a.delta, 0) / totD * 100;
+    F.push([subio ? 'alerta' : 'bien', subio ? '📈' : '📉', `<b>Desde la semana del ${AV.dateOf(c.dSplit)}, ${que} de ${sel} ${subio ? 'subieron' : 'bajaron'} de ${H(c.A.perWeek)} a ${H(c.B.perWeek)} por semana</b> (${subio ? '×' + nf(c.ratio, 1) : '−' + nf((1 - 1 / c.ratio) * 100) + ' %'}).`]);
+    if (subio) {
+      const tema = r => /papel|pasta|goma|salpique|revient|porosidad|arruga|calidad del rollo|rollo #|rollo n/.test(AV.norm(r.mo + ' ' + r.c));
+      const a = R.rows.filter(r => r.d < c.dSplit && tema(r)).reduce((x, r) => x + r.min, 0) / c.A.days * 7, b = R.rows.filter(r => r.d >= c.dSplit && tema(r)).reduce((x, r) => x + r.min, 0) / c.B.days * 7;
+      const sh = (b - a) / (c.B.perWeek - c.A.perWeek);
+      if (sh >= 0.3) F.push(['alerta', '🧻', `<b>El ${nf(Math.min(sh, 1) * 100)} % del aumento está en eventos que hablan de la calidad del papel</b> (revientes, salpique de pasta, gomas, porosidad, «baja calidad de papel»): pasaron de ${H(a)} a ${H(b)} por semana. El problema no es de un equipo sino de lo que llega a los desenrolladores; vale la pena cruzarlo con la calidad de los rollos de la TM.`]);
+    }
+    if (ap.length) F.push([subio ? 'alerta' : 'bien', '🔍', `<b>${subio ? 'El aumento' : 'La mejora'} lo explican sobre todo ${ap.map(a => esc(apName(a.k)) + ` (${H(a.a)} → ${H(a.b)}/sem)`).join(', ')}</b>${pct > 0 && pct < 400 ? `: suman el ${nf(Math.min(pct, 100))} % del cambio` : ''}.${c.mot.length ? ` El motivo que más creció: <b>${esc(motName(c.mot[0].k))}</b> (${H(c.mot[0].a)} → ${H(c.mot[0].b)}/sem).` : ''}${c.comp.length ? ` En los comentarios empezó a aparecer mucho más <b>${c.comp.slice(0, 2).map(x => x.name.toLowerCase()).join('</b> y <b>')}</b>.` : ''}`]);
+  } else F.push(['', '➖', `<b>${cap(sel)} no tiene un cambio fuerte de tendencia en ${que}:</b> se han mantenido alrededor de ${H(R.total / R.days * 7)} por semana.`]);
+  const ups = R.equipos.filter(e => e.dir === 'up').sort((a, b) => (b.cambio.B.perWeek - b.cambio.A.perWeek) - (a.cambio.B.perWeek - a.cambio.A.perWeek));
+  ups.slice(0, 2).forEach(e => {
+    const cc = e.cambio;
+    F.push(['alerta', '⚠️', `<b>${esc(eqName(e.s))}${R.maq === 'Todas' ? ' de ' + e.m : ''}${dupCat(e.s, e.cat) ? '' : ' (' + esc(e.cat.toLowerCase()) + ')'}: desde el ${AV.dateOf(cc.dSplit)} pierde ${H(cc.B.perWeek)} por semana</b> (antes ${H(cc.A.perWeek)}).${e.trig ? ` Arrancó con: <q>${esc(cut(e.trig.c || motName(e.trig.mo)))}</q> (${fecha(e.trig.f)}, ${Mi(e.trig.min)}).` : ''}${e.comp && e.comp.length ? ` Desde entonces se repite <b>${e.comp[0].name.toLowerCase()}</b> (${nf(e.comp[0].rb, 1)} veces al mes; antes ${nf(e.comp[0].ra, 1)}).` : ''}`]);
+  });
+  // Referencias
+  const rf = R.refs.filter(x => x.run >= 48 * 60 && x.sel > 0 && x.idx >= 1.4).sort((a, b) => (b.rate - b.rateM) * b.run - (a.rate - a.rateM) * a.run);
+  if (rf.length && !ST.ref) F.push(['alerta', '📦', `<b>Referencias que pierden más que el promedio de su máquina en ${que}:</b> ${rf.slice(0, 3).map(x => `${esc(refShort(x.ref))} en ${x.m} (${nf(x.rate)} min por cada 8 h vs ${nf(x.rateM)}; ×${nf(x.idx, 1)}${x.top ? ', sobre todo ' + esc(cap(x.top[0].split(' — ')[0])) + ' · ' + esc(motName(x.top[0].split(' — ')[1])) : ''})`).join('; ')}.`]);
+  // Cambios de grado
+  const g = R.cg;
+  if (g.C.length && ST.cat !== 'No programado') {
+    const lent = g.porRef.filter(x => x.n >= 3)[0];
+    F.push(['', '🔄', `<b>Cambios de grado: ${nf(g.C.length)} cambios (${H(g.minC)}), ${nf(g.minC / g.C.length)} min en promedio</b>, más ${H(g.minP)} de paros no programados por cambio de grado (planeación o falta de materiales).${lent ? ` El cambio más largo es hacia ${esc(refShort(lent.a))} en ${lent.m} (${nf(lent.prom)} min en promedio, ${lent.n} cambios).` : ''}`]);
+  }
+  // Técnicos
+  const tm = R.tec.temas.filter(x => x.min >= 600);
+  const sube = tm.filter(x => x.rec > x.ant * 1.5 && x.rec >= 600).sort((a, b) => (b.rec - b.ant) - (a.rec - a.ant));
+  if (tm.length) F.push([sube.length ? 'alerta' : '', '🗣️', `<b>Lo que más mencionan los técnicos: ${tm.slice(0, 3).map(x => x.name.toLowerCase() + ' (' + H(x.min) + ')').join(', ')}.</b>${sube.length ? ` En los últimos 3 meses crecieron ${sube.slice(0, 3).map(x => x.name.toLowerCase() + ` (${H(x.ant)} → ${H(x.rec)} al mes)`).join(', ')}.` : ''} Solo el ${nf(R.tec.n ? R.tec.conN / R.tec.n * 100 : 0)} % de los eventos tiene comentario.`]);
+  const ra = R.rachas[0];
+  if (ra) F.push(['alerta', '🔁', `<b>La racha más costosa: ${ra.comp.toLowerCase()} en ${esc(eqName(ra.s))}${R.maq === 'Todas' ? ' de ' + ra.m : ''}, ${ra.n} eventos y ${H(ra.min)} entre el ${AV.dateOf(ra.d0)} y el ${AV.dateOf(ra.d1)}.</b> Ejemplo: <q>${esc(cut(ra.ej.c))}</q>.`]);
+  const lm = LMF + 1;
+  const tr = R.comp.map(x => { const rec = (x.months[lm - 1] + x.months[lm - 2] + x.months[lm - 3]) / 3, base = x.months.slice(INI, lm - 3).reduce((a, b) => a + b, 0) / Math.max(1, lm - 3 - INI); return { ...x, rec, base }; })
+    .filter(x => x.rec >= 4 && x.rec > x.base * 1.6).sort((a, b) => (b.rec - b.base) - (a.rec - a.base));
+  if (tr.length) F.push(['alerta', '🧩', `<b>En aumento en los comentarios:</b> ${tr.slice(0, 3).map(x => `${x.name.toLowerCase()} (${nf(x.base, 1)} → ${nf(x.rec, 1)} menciones al mes)`).join(', ')}, últimos 3 meses completos frente a los anteriores.`]);
+  const dns = R.equipos.filter(e => e.dir === 'down').sort((a, b) => (a.cambio.B.perWeek - a.cambio.A.perWeek) - (b.cambio.B.perWeek - b.cambio.A.perWeek));
+  if (dns.length) F.push(['bien', '✅', `<b>Mejoraron:</b> ${dns.slice(0, 3).map(e => `${esc(eqName(e.s))}${R.maq === 'Todas' ? ' (' + e.m + ')' : ''} desde el ${AV.dateOf(e.cambio.dSplit)}, de ${H(e.cambio.A.perWeek)} a ${H(e.cambio.B.perWeek)} por semana`).join('; ')}.`]);
+  const tt = R.turnos.slice().sort((a, b) => b.min - a.min);
+  F.push(['', '🕑', `<b>El turno ${tt[0].t} acumula el ${nf(tt[0].min / R.total * 100)} % del tiempo</b> (${H(tt[0].min)}).`]);
+  $('frases').innerHTML = F.map(f => `<div class="frase ${f[0]}"><span class="ic">${f[1]}</span><div>${f[2]}</div></div>`).join('');
+}
+
+function panorama(R) {
+  const pc = R.porCat, tot = pc.filter(c => c.c !== 'No programado').reduce((s, c) => s + c.min, 0), mx = Math.max(...pc.map(c => c.min), 1);
+  let h = `<div class="grid2"><div>` + pc.map(c => `<div class="click" data-cat="${esc(c.c)}" style="display:grid;grid-template-columns:190px 1fr 150px;gap:10px;align-items:center;margin:6px 0;cursor:pointer;${ST.cat === c.c ? 'font-weight:700' : ''}" data-tip="${esc(c.c)}<br>${nf(c.n)} eventos"><div style="font-size:13px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${COL[c.c]};margin-right:6px"></i>${esc(c.c)}</div><div style="background:#F1F3F6;border-radius:4px;height:16px"><div style="width:${c.min / mx * 100}%;height:16px;border-radius:4px;background:${COL[c.c]}"></div></div><div style="font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums">${H(c.min)}${c.c !== 'No programado' ? ` · ${nf(c.min / tot * 100)} %` : ''}</div></div>`).join('') + `</div>`;
+  // mensual apilado
+  const ms = []; for (let m = INI; m <= LMF; m++) ms.push(m);
+  const pcs = pc.filter(c => c.c !== 'No programado'), mm = Math.max(...ms.map(m => pcs.reduce((s, c) => s + c.months[m], 0)), 1);
+  h += `<div><div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px">Horas perdidas por mes (sin no programado)</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;align-items:end;height:180px">` +
+    ms.map(m => { const t = pcs.reduce((s, c) => s + c.months[m], 0); return `<div style="display:flex;flex-direction:column-reverse;height:100%" data-tip="${AV.MES[m]}: ${H(t)}<br>${pcs.map(c => esc(c.c) + ': ' + H(c.months[m])).join('<br>')}">` + pcs.map(c => `<div style="height:${c.months[m] / mm * 160}px;background:${COL[c.c]}"></div>`).join('') + `<div style="font-size:10px;text-align:center;color:var(--mut);margin-bottom:2px">${nf(t / 60)}</div></div>`; }).join('') +
+    `</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${AV.MES[m]}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p></div></div>`;
+  // máquinas × categoría
+  if (R.maq === 'Todas') {
+    const cs = AV.CATORD.filter(c => c !== 'No programado');
+    h += `<h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px">Por máquina: horas perdidas y % de las horas programadas</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th>${cs.map(c => `<th class="num">${esc({ 'Avería mecánica': 'Av. mecánica', 'Avería eléctrica': 'Av. eléctrica', 'Paradas menores': 'P. menores', 'Pérdidas de velocidad': 'Velocidad', 'Cambio de grado': 'C. grado', 'Cambio de bobina (wipes)': 'C. bobina', 'Otras': 'Otras' }[c])}</th>`).join('')}<th class="num">Total</th><th class="num">% programado</th></tr>` +
+      R.catMaq.map(m => { const mxr = Math.max(...m.cats.slice(0, cs.length)); return `<tr class="click" data-maq="${esc(m.m)}"><td><b>${esc(m.m)}</b></td>${cs.map((c, j) => `<td class="num" style="background:${m.cats[j] ? `rgba(243,118,42,${0.06 + 0.5 * m.cats[j] / mxr})` : 'transparent'}">${m.cats[j] ? H(m.cats[j]) : '—'}</td>`).join('')}<td class="num"><b>${H(m.total)}</b></td><td class="num">${nf(R.runMaq[m.m] ? m.total / R.runMaq[m.m] * 100 : 0)} %</td></tr>`; }).join('') + `</table></div>`;
+  }
+  $('panorama').innerHTML = h;
+  $('panorama').querySelectorAll('[data-cat]').forEach(el => el.onclick = () => set({ cat: el.dataset.cat }));
+  $('panorama').querySelectorAll('[data-maq]').forEach(el => el.onclick = () => set({ maq: el.dataset.maq }));
+}
+
+function semanal(R) {
+  const w = R.weekly, W = 1160, Hh = 260, pl = 50, pr = 10, pt = 26, pb = 30;
+  const vals = w.min.map((m, i) => m / w.exp[i] * 7 / 60), mx = Math.max(...vals, 1) * 1.1;
+  const bw = (W - pl - pr) / w.n, y = v => pt + (Hh - pt - pb) * (1 - v / mx);
+  const used = AV.CATORD.filter((c, j) => w.bc.some(b => b[j] > 0));
+  $('legSem').innerHTML = used.map(c => `<span><i style="background:${COL[c]}"></i>${esc(c)}</span>`).join('') + `<span><i style="background:var(--navy);height:3px"></i>Promedio por periodo</span>`;
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" width="100%">`;
+  const raw = mx / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
+  for (let v = 0; v <= mx; v += step) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF1F4"/><text x="${pl - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#5F6B78">${nf(v)} h</text>`;
+  let lastM = -1;
+  w.min.forEach((m, i) => {
+    const f = 7 / w.exp[i] / 60, x = pl + i * bw, d0 = (w.W0 + i) * 7, mo = AV.monthOf(Math.max(d0, R.first));
+    let acc = 0, g = '';
+    AV.CATORD.forEach((c, j) => { const v = w.bc[i][j] * f; if (!v) return; g += `<rect x="${x + 1}" y="${y(acc + v)}" width="${Math.max(1, bw - 2)}" height="${y(acc) - y(acc + v)}" fill="${COL[c]}"/>`; acc += v; });
+    const t = `Semana del ${AV.dateOf(Math.max(d0, R.first))}<br>${nf(m / 60, 1)} h · ${w.cnt[i]} eventos${w.exp[i] < 7 ? '<br>(semana incompleta, escalada a 7 días)' : ''}<br>` + AV.CATORD.map((c, j) => w.bc[i][j] ? esc(c) + ': ' + H(w.bc[i][j]) : '').filter(Boolean).join('<br>');
+    s += `<g data-tip="${esc(t)}">${g}<rect x="${x}" y="${pt}" width="${bw}" height="${Hh - pt - pb}" fill="transparent"/></g>`;
+    if (mo !== lastM) { s += `<text x="${x + 2}" y="${Hh - 10}" font-size="11" fill="#5F6B78">${AV.MES[mo]}</text>`; lastM = mo; }
+  });
+  const c = R.cambio;
+  if (c) {
+    const xs = pl + c.k * bw;
+    s += `<line x1="${pl}" x2="${xs}" y1="${y(c.A.perWeek / 60)}" y2="${y(c.A.perWeek / 60)}" stroke="#032339" stroke-width="2.5" stroke-dasharray="6 4"/><line x1="${xs}" x2="${W - pr}" y1="${y(c.B.perWeek / 60)}" y2="${y(c.B.perWeek / 60)}" stroke="#032339" stroke-width="2.5" stroke-dasharray="6 4"/><line x1="${xs}" x2="${xs}" y1="${pt - 8}" y2="${Hh - pb}" stroke="#032339" stroke-width="1.5"/>`;
+    const anchor = xs > W * 0.6 ? 'end' : 'start';
+    s += `<text x="${xs + (anchor === 'end' ? -6 : 6)}" y="${pt - 10}" font-size="12" font-weight="700" fill="#032339" text-anchor="${anchor}">Cambio: semana del ${AV.dateOf(c.dSplit)} · ${H(c.A.perWeek)} → ${H(c.B.perWeek)} por semana</text>`;
+  }
+  $('semanal').innerHTML = s + '</svg>';
+  if (c) {
+    const subio = c.ratio > 1, ap = c.aportes.filter(a => subio ? a.delta > 0 : a.delta < 0), mxd = Math.max(...ap.map(a => Math.abs(a.delta)), 1);
+    $('aportes').innerHTML = `<h3 style="font-size:14px;color:var(--navy);margin:16px 0 8px">¿Qué explica ${subio ? 'el aumento' : 'la mejora'}? (horas por semana, antes → después del ${AV.dateOf(c.dSplit)})</h3>` +
+      ap.map(a => `<div style="display:grid;grid-template-columns:minmax(0,380px) 1fr 170px;gap:10px;align-items:center;margin:4px 0"><div style="font-size:13px">${esc(apName(a.k))}</div><div style="background:#F1F3F6;border-radius:4px;height:14px"><div style="width:${Math.abs(a.delta) / mxd * 100}%;height:14px;border-radius:4px;background:${subio ? 'var(--or)' : 'var(--good)'}"></div></div><div style="font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums">${H(a.a)} → <b>${H(a.b)}</b> (${subio ? '+' : '−'}${H(Math.abs(a.delta))})</div></div>`).join('') +
+      (c.mot.length ? `<p class="desc" style="margin-top:10px">Motivos que más ${subio ? 'crecieron' : 'bajaron'}: ${c.mot.map(m => `${esc(motName(m.k))} (${H(m.a)} → ${H(m.b)}/sem)`).join(' · ')}.</p>` : '');
+  } else $('aportes').innerHTML = '';
+}
+
+function cgNota(g, ini, lm) {
+  const rec = (g.nMes[lm] + g.nMes[lm - 1] + g.nMes[lm - 2]) / 3, base = g.nMes.slice(ini, lm - 2).reduce((a, b) => a + b, 0) / Math.max(1, lm - 2 - ini);
+  if (rec < 6 || rec < base * 1.8) return '';
+  const pRec = g.months.slice(lm - 2, lm + 1).reduce((a, m) => a + m.P, 0) / 3, pBase = g.months.slice(ini, lm - 2).reduce((a, m) => a + m.P, 0) / Math.max(1, lm - 2 - ini);
+  return `<div class="frase alerta" style="margin-top:10px"><span class="ic">⚠️</span><div><b>En los últimos 3 meses se registran ${nf(rec / Math.max(base, 0.1), 1)} veces más cambios de grado</b> (${nf(rec)} al mes frente a ${nf(base)} antes)${pRec < pBase * 0.7 ? `, mientras los paros «no programado por cambio de grado» bajaron de ${H(pBase)} a ${H(pRec)} al mes. Puede que haya más cambios o que cambió la forma de registrarlos; conviene validarlo con producción` : ''}.</div></div>`;
+}
+function cgSec(R) {
+  const g = R.cg, el = $('cg');
+  if (!g.C.length && !g.P.length) { el.innerHTML = '<div class="empty">No hay cambios de grado registrados para esta selección.</div>'; return; }
+  let h = `<div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi"><div class="v">${nf(g.C.length)}</div><div class="l">Cambios de grado · ${H(g.minC)} en total</div></div>
+    <div class="kpi"><div class="v">${nf(g.C.length ? g.minC / g.C.length : 0)} <small>min</small></div><div class="l">Duración promedio de un cambio</div></div>
+    <div class="kpi"><div class="v">${H(g.minP)}</div><div class="l">Paros no programados por cambio de grado (${nf(g.P.length)})</div></div>
+    <div class="kpi hl"><div class="v">${nf(g.porMaq.filter(m => m.nC).length)}</div><div class="l">Máquinas con cambios de grado en la selección</div></div></div>`;
+  const ini = INI, lm = LMF, mx = Math.max(...g.months.slice(ini, lm + 1).map(m => m.C + m.P), 1);
+  h += `<div class="grid2"><div><h3 style="font-size:14px;color:var(--navy);margin:4px 0 8px">Horas por mes</h3><div class="legend"><span><i style="background:var(--navy)"></i>Cambio de grado</span><span><i style="background:#F8B98F"></i>No programado por cambio de grado</span></div>
+    <div style="display:grid;grid-template-columns:repeat(${lm - ini + 1},1fr);gap:6px;align-items:end;height:170px">` +
+    g.months.slice(ini, lm + 1).map((m, j) => `<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%" data-tip="${AV.MES[ini + j]}<br>Cambio de grado: ${H(m.C)} (${g.nMes[ini + j]})<br>No programado: ${H(m.P)}"><div style="font-size:10.5px;text-align:center;color:var(--mut)">${nf((m.C + m.P) / 60)}</div><div style="height:${m.P / mx * 140}px;background:#F8B98F;border-radius:3px 3px 0 0"></div><div style="height:${m.C / mx * 140}px;background:var(--navy)"></div></div>`).join('') +
+    `</div><div style="display:grid;grid-template-columns:repeat(${lm - ini + 1},1fr);gap:6px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${AV.MES.slice(ini, lm + 1).map(m => `<span>${m}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p>${cgNota(g, ini, lm)}</div>`;
+  const mm = Math.max(...g.motivos.map(m => m.min), 1);
+  h += `<div><h3 style="font-size:14px;color:var(--navy);margin:4px 0 8px">¿En qué se va el tiempo?</h3>` + g.motivos.slice(0, 9).map(m => `<div style="display:grid;grid-template-columns:1fr 140px 80px;gap:8px;align-items:center;margin:5px 0"><div style="font-size:12.5px">${esc(motName(m.k))}</div><div style="background:#F1F3F6;height:10px;border-radius:3px"><div style="width:${m.min / mm * 100}%;height:10px;border-radius:3px;background:${m.cl === 'C' ? 'var(--navy)' : '#F8B98F'}"></div></div><div style="text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums">${H(m.min)} · ${m.n}</div></div>`).join('') + `</div></div>`;
+  h += `<h3 style="font-size:14px;color:var(--navy);margin:20px 0 8px">Por máquina</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th><th class="num">Cambios de grado</th><th class="num">Horas en cambios</th><th class="num">Promedio por cambio</th><th class="num">No programado por cambio de grado</th></tr>` +
+    g.porMaq.map(m => `<tr><td><b>${esc(m.m)}</b></td><td class="num">${m.nC}</td><td class="num">${H(m.minC)}</td><td class="num">${m.nC ? nf(m.minC / m.nC) + ' min' : '—'}</td><td class="num">${H(m.minP)}</td></tr>`).join('') + `</table></div>`;
+  const pr = g.porRef.filter(x => x.n >= 2).slice(0, 12);
+  if (pr.length) h += `<h3 style="font-size:14px;color:var(--navy);margin:20px 0 8px">¿Hacia qué referencia el cambio es más largo?</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th><th>Cambio hacia la referencia</th><th class="num">Cambios</th><th class="num">Promedio por cambio</th><th class="num">Total</th></tr>` +
+    pr.map(x => `<tr class="click" data-ref="${esc(x.a)}" data-m="${esc(x.m)}"><td>${esc(x.m)}</td><td>${esc(refShort(x.a))}</td><td class="num">${x.n}</td><td class="num"><b>${nf(x.prom)} min</b></td><td class="num">${H(x.min)}</td></tr>`).join('') + `</table></div><p class="desc" style="margin-top:6px">Solo destinos con 2 o más cambios. Clic para filtrar por esa referencia.</p>`;
+  const pa = g.pares.filter(x => x.de !== x.a).slice(0, 10);
+  if (pa.length) h += `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--navy)">Ver los cambios de referencia que más tiempo toman (de → a)</summary><div class="scroll" style="max-height:none;margin-top:8px"><table><tr><th>Máquina</th><th>De</th><th>A</th><th class="num">Cambios</th><th class="num">Promedio</th><th class="num">Total</th></tr>` +
+    pa.map(x => `<tr><td>${esc(x.m)}</td><td style="font-size:12.5px">${esc(refShort(x.de))}</td><td style="font-size:12.5px">${esc(refShort(x.a))}</td><td class="num">${x.n}</td><td class="num">${nf(x.prom)} min</td><td class="num">${H(x.min)}</td></tr>`).join('') + `</table></div></details>`;
+  h += `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--navy)">Ver los 15 cambios y paros más largos</summary><div class="scroll" style="max-height:none;margin-top:8px"><table><tr><th>Fecha</th><th>Máquina</th><th>Turno</th><th>Tipo</th><th>Motivo</th><th>De → a</th><th class="num">Duración</th><th>Comentario</th></tr>` +
+    g.largos.map(e => `<tr><td style="white-space:nowrap">${fecha(e.f)}</td><td>${esc(e.m)}</td><td>${esc(e.t)}</td><td>${e.cl === 'C' ? 'Cambio de grado' : 'No programado'}</td><td style="font-size:12px">${esc(motName(e.mot))}</td><td style="font-size:12px">${esc(refShort(e.de))} → ${esc(refShort(e.a))}</td><td class="num"><b>${H(e.min)}</b></td><td style="font-size:12.5px">${esc(e.c)}</td></tr>`).join('') + `</table></div></details>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-ref]').forEach(r => r.onclick = () => set({ maq: r.dataset.m, ref: r.dataset.ref }));
+}
+
+function refsSec(R) {
+  const L = R.refs.filter(x => x.sel > 0 || ST.ref).slice(0, 40), que = QUE[ST.cat];
+  if (!L.length) { $('refs').innerHTML = '<div class="empty">Sin referencias con datos suficientes para esta selección.</div>'; return; }
+  const mx = Math.max(...L.map(x => x.sel), 1);
+  $('refs').innerHTML = `<div class="scroll" style="max-height:560px"><table><tr><th>Referencia</th><th>Máquina</th><th class="num">Horas en marcha</th><th class="num">${esc(cap(que))}</th><th class="num">Por cada 8 h</th><th class="num">Promedio máquina</th><th class="num">Índice</th><th>Lo que más pierde</th><th class="num">Averías / P. menores / Velocidad<br>(min por 8 h)</th></tr>` +
+    L.map(x => {
+      const cl = x.idx >= 1.3 ? 'hi' : x.idx <= 0.77 ? 'lo' : 'mid', r8 = v => nf(v / Math.max(x.run, 1) * 480);
+      return `<tr class="click" data-ref="${esc(x.ref)}" data-m="${esc(x.m)}"><td style="font-size:12.5px;min-width:260px"><b>${esc(x.ref.split(' · ')[0])}</b> ${esc(x.ref.split(' · ').slice(1).join(' · '))}</td><td>${esc(x.m)}</td><td class="num">${nf(x.run / 60)} h</td><td class="num"><div style="display:flex;gap:6px;align-items:center;justify-content:flex-end"><div style="width:60px;background:#F1F3F6;height:8px;border-radius:3px"><div style="width:${x.sel / mx * 100}%;height:8px;border-radius:3px;background:var(--navy)"></div></div>${H(x.sel)}</div></td><td class="num"><b>${nf(x.rate)} min</b></td><td class="num">${nf(x.rateM)} min</td><td class="num"><span class="idx ${cl}">×${nf(x.idx, 2)}</span></td><td style="font-size:12px">${x.top ? esc(cap(x.top[0].split(' — ')[0])) + ' · ' + esc(motName(x.top[0].split(' — ')[1])) : '—'}</td><td class="num" style="font-size:12px">${r8(x.l[0])} / ${r8(x.l[1])} / ${r8(x.l[2])}</td></tr>`;
+    }).join('') + `</table></div>`;
+  $('refs').querySelectorAll('[data-ref]').forEach(r => r.onclick = () => set({ maq: r.dataset.m, ref: ST.ref === r.dataset.ref ? '' : r.dataset.ref }));
+}
+
+function cambios(R) {
+  const L = R.equipos.filter(e => e.cambio).sort((a, b) => Math.abs(b.cambio.B.perWeek - b.cambio.A.perWeek) - Math.abs(a.cambio.B.perWeek - a.cambio.A.perWeek)).slice(0, 24);
+  if (!L.length) { $('cambios').innerHTML = '<div class="empty">Ningún equipo de esta selección tuvo un cambio fuerte y sostenido en el año.</div>'; return; }
+  $('cambios').innerHTML = '<div class="cards">' + L.map(e => {
+    const c = e.cambio, up = e.dir === 'up', mx = Math.max(...e.months, 1), lm = LMF, sm = AV.monthOf(c.dSplit);
+    let sp = `<svg viewBox="0 0 ${(lm + 1) * 20} 40" width="100%" height="40" preserveAspectRatio="none">`;
+    for (let m = 0; m <= lm; m++) { const h = e.months[m] / mx * 34; sp += `<rect x="${m * 20 + 2}" y="${38 - h}" width="16" height="${h}" fill="${m >= sm ? (up ? '#F3762A' : '#1E8E5A') : '#B9C7D3'}" rx="2"/>`; }
+    sp += '</svg>';
+    return `<div class="card ${up ? 'upc' : 'dnc'}" data-eq="${esc(e.s)}" data-m="${esc(e.m)}">
+      <div class="t">${up ? '▲' : '▼'} ${esc(eqName(e.s))}</div><div class="m">${esc(e.m)} · ${esc(e.cat.toLowerCase())} · ${up ? 'empeoró' : 'mejoró'} desde la semana del ${AV.dateOf(c.dSplit)}</div>
+      <div class="big"><div>Antes<b>${H(c.A.perWeek)}/sem</b>${cada(c.A.every)}</div><div>Después<b class="${up ? 'up' : 'down'}">${H(c.B.perWeek)}/sem</b>${cada(c.B.every)}</div><div>Total año<b>${H(e.total)}</b>${nf(e.n)} eventos</div></div>
+      ${sp}<div style="display:grid;grid-template-columns:repeat(${lm + 1},1fr);font-size:10px;color:#8A96A3;text-align:center">${AV.MES.slice(0, lm + 1).map(m => `<span>${m}</span>`).join('')}</div>
+      ${e.trig ? `<div class="ev"><b>Arrancó con</b> (${fecha(e.trig.f)}, ${Mi(e.trig.min)}): <q>${esc(cut(e.trig.c || motName(e.trig.mo), 160))}</q></div>` : ''}
+      ${e.comp && e.comp.length ? `<div style="margin-top:6px;font-size:12px">Empezó a repetirse: ${e.comp.slice(0, 3).map(x => `<span class="tag" data-tip="Menciones por mes, antes → después (${x.a} → ${x.b} en total)">${esc(x.name)} ${nf(x.ra, 1)}→${nf(x.rb, 1)}/mes</span>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('') + '</div>';
+  $('cambios').querySelectorAll('.card').forEach(el => el.onclick = () => set({ maq: el.dataset.m, sub: el.dataset.eq }));
+}
+
+function rachas(R) {
+  const L = R.rachas.slice(0, 40);
+  if (!L.length) { $('rachas').innerHTML = '<tr><td class="empty">Sin rachas en esta selección.</td></tr>'; return; }
+  $('rachas').innerHTML = `<tr><th>Periodo</th><th>Equipo</th><th>Componente</th><th class="num">Eventos</th><th class="num">Tiempo</th><th>Ejemplo de comentario</th><th class="num">Equipo antes → después</th><th>Efecto</th></tr>` + L.map(r => {
+    let ef = '<span style="color:#8A96A3">sin datos suficientes</span>';
+    if (r.before != null && r.after != null) ef = r.after > r.before * 1.5 && r.after - r.before > 20 ? '<b class="up">Quedó peor</b>' : r.after < r.before * 0.67 ? '<b class="down">Mejoró</b>' : 'Volvió a lo normal';
+    return `<tr><td style="white-space:nowrap">${AV.dateOf(r.d0)}${r.d1 > r.d0 ? ' – ' + AV.dateOf(r.d1) : ''}</td><td><b>${esc(eqName(r.s))}</b><br><span style="font-size:12px;color:var(--mut)">${esc(r.m)}</span></td><td>${esc(r.comp)}</td><td class="num">${r.n}</td><td class="num">${H(r.min)}</td><td style="max-width:360px"><q>${esc(cut(r.ej.c, 150))}</q></td><td class="num">${r.before != null ? H(r.before) : '—'} → ${r.after != null ? H(r.after) : '—'}<br><span style="font-size:11px;color:var(--mut)">por semana</span></td><td>${ef}</td></tr>`;
+  }).join('');
+}
+
+function heat(rows, labelW, cols, val, txt, tipf, marks) {
+  const cw = Math.max(46, Math.min(70, (1160 - labelW) / cols.length)), rh = 26, W = labelW + cw * cols.length + 4, Hh = 24 + rh * rows.length;
+  const mx = Math.max(...rows.flatMap(r => cols.map((c, j) => val(r, j))), 1);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="max-width:${W}px">`;
+  cols.forEach((c, j) => s += `<text x="${labelW + j * cw + cw / 2}" y="14" font-size="11" text-anchor="middle" fill="#5F6B78">${c}</text>`);
+  rows.forEach((r, i) => {
+    const y = 22 + i * rh;
+    s += `<text x="${labelW - 8}" y="${y + rh / 2 + 4}" font-size="12" text-anchor="end" fill="#1B2430">${esc(txt(r))}</text>`;
+    cols.forEach((c, j) => {
+      const v = val(r, j), a = v / mx, col = v ? `rgba(243,118,42,${0.08 + 0.92 * Math.sqrt(a)})` : '#F5F7FA';
+      s += `<g data-tip="${esc(tipf(r, j, v))}"><rect x="${labelW + j * cw + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${col}"/>${v ? `<text x="${labelW + j * cw + cw / 2}" y="${y + rh / 2 + 4}" font-size="10.5" text-anchor="middle" fill="${a > 0.45 ? '#fff' : '#1B2430'}">${marks === 'n' ? v : v >= 60 ? nf(v / 60) : ''}</text>` : ''}${marks && marks !== 'n' && marks(r, j) ? `<text x="${labelW + j * cw + 7}" y="${y + 11}" font-size="10" fill="#032339" font-weight="700">▲</text>` : ''}</g>`;
+    });
+  });
+  return s + '</svg>';
+}
+function heatEq(R) {
+  const ms = AV.MES.slice(INI, LMF + 1), L = R.equipos.slice(0, 15);
+  $('heatEq').innerHTML = `<div class="legend">Horas por mes (el número dentro de la celda está en horas).${partNote()}</div>` +
+    heat(L, 360, ms, (e, j) => e.months[INI + j], e => (R.maq === 'Todas' ? e.m + ' · ' : '') + eqName(e.s).slice(0, 30) + (ST.cat === 'Todas' ? ' (' + e.cat.split(' ')[0].toLowerCase() + ')' : ''),
+      (e, j, v) => `${eqName(e.s)} (${e.m}, ${e.cat.toLowerCase()})<br>${AV.MES[INI + j]}: ${Mi(v)}`, (e, j) => e.dir === 'up' && AV.monthOf(e.cambio.dSplit) === INI + j);
+}
+function tecSec(R) {
+  const T = R.tec, el = $('tec');
+  if (!T.conN) { el.innerHTML = '<div class="empty">Ningún evento de esta selección tiene comentario.</div>'; return; }
+  const ms = AV.MES.slice(INI, LMF + 1);
+  let h = `<div class="frase" style="margin-bottom:14px"><span class="ic">📝</span><div><b>${nf(T.conN)} de ${nf(T.n)} eventos tienen comentario (${nf(T.conN / T.n * 100)} %)</b>, que suman ${H(T.conMin)} de ${H(T.min)} (${nf(T.min ? T.conMin / T.min * 100 : 0)} % del tiempo). Lo que sigue se basa en esos comentarios.${T.conN / T.n < 0.5 ? ' Pedir que se comente cada parada larga haría este análisis más completo.' : ''}</div></div>`;
+  const L = T.temas.slice(0, 12), mx = Math.max(...L.map(x => x.min), 1);
+  h += '<div class="cards">' + L.map(x => {
+    const tr = x.ant ? x.rec / x.ant : 0, flecha = tr >= 1.5 ? `<span class="up">▲ creciendo</span>` : tr && tr <= 0.67 ? `<span class="down">▼ bajando</span>` : `<span style="color:var(--mut)">estable</span>`;
+    const mm = Math.max(...x.months.slice(INI, LMF + 1), 1);
+    let sp = `<svg viewBox="0 0 ${ms.length * 20} 30" width="100%" height="30" preserveAspectRatio="none">`;
+    for (let m = INI; m <= LMF; m++) { const hh = x.months[m] / mm * 26; sp += `<rect x="${(m - INI) * 20 + 2}" y="${29 - hh}" width="16" height="${hh}" rx="2" fill="${m >= LMF - 2 ? '#F3762A' : '#B9C7D3'}"/>`; }
+    sp += '</svg>';
+    const tt = x.turnos.reduce((a, b) => a + b, 0) || 1, tmax = ['A', 'B', 'C'][x.turnos.indexOf(Math.max(...x.turnos))];
+    const cita = r => `<div class="ev" style="margin-top:6px"><q>${esc(cut(r.c, 220))}</q><div style="font-size:11.5px;color:var(--mut);margin-top:3px">${fecha(r.f)} · ${esc(r.m)} · ${esc(eqName(r.s))} · ${esc(motName(r.mo))} · <b>${Mi(r.min)}</b></div></div>`;
+    return `<div class="card" style="cursor:default">
+      <div class="t">${esc(x.name)}</div>
+      <div class="m">${H(x.min)} · ${nf(x.n)} eventos · ${flecha} <span data-tip="Promedio mensual: últimos 3 meses vs. antes">(${H(x.ant)} → ${H(x.rec)} al mes)</span></div>
+      <div style="background:#F1F3F6;height:6px;border-radius:3px;margin:8px 0 4px"><div style="width:${x.min / mx * 100}%;height:6px;border-radius:3px;background:var(--navy)"></div></div>
+      ${sp}<div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);font-size:10px;color:#8A96A3;text-align:center">${ms.map(m => `<span>${m}</span>`).join('')}</div>
+      <div style="font-size:12.5px;margin-top:8px"><b>Dónde aparece:</b> ${x.donde.slice(0, 3).map(d => `${esc(eqName(d.k))} (${H(d.min)})`).join(' · ')}</div>
+      <div style="font-size:12.5px;margin-top:4px"><b>Motivo registrado:</b> ${x.motivos.map(m => esc(motName(m.k))).join(' · ')}</div>
+      <div style="font-size:12.5px;margin-top:4px"><b>Turno con más horas:</b> ${tmax} (${nf(Math.max(...x.turnos) / tt * 100)} %)</div>
+      <div style="font-size:12.5px;margin-top:8px"><b>Lo que escribieron:</b></div>
+      ${x.citas.slice(0, 2).map(cita).join('')}
+      ${x.citas.length > 2 ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12.5px;color:var(--or);font-weight:600">Ver ${x.citas.length - 2} comentarios más</summary>${x.citas.slice(2).map(cita).join('')}</details>` : ''}
+    </div>`;
+  }).join('') + '</div>';
+  // mapa de calor de temas
+  h += `<h3 style="font-size:14px;color:var(--navy);margin:22px 0 8px">Temas mes a mes (horas)</h3><div class="legend">Horas de los eventos que mencionan cada tema, por mes.${partNote()}</div>` +
+    heat(T.temas.slice(0, 16), 380, ms, (x, j) => x.months[INI + j], x => x.name.length > 44 ? x.name.slice(0, 43) + '…' : x.name, (x, j, v) => `${x.name}<br>${AV.MES[INI + j]}: ${Mi(v)}`);
+  // frases
+  if (T.frases.length) {
+    const fm = T.frases[0].min;
+    h += `<h3 style="font-size:14px;color:var(--navy);margin:22px 0 8px">Las frases que más se repiten</h3><p class="desc">Expresiones de 2 o 3 palabras que más aparecen en los comentarios, ordenadas por las horas de los eventos donde aparecen. Clic en una frase para buscarla en el detalle.</p><div style="display:flex;flex-wrap:wrap;gap:8px">` +
+      T.frases.map(f => `<button class="chip frasec" data-q="${esc(f.k)}" style="font-size:${12 + Math.round(f.min / fm * 6)}px;background:rgba(243,118,42,${0.08 + 0.5 * f.min / fm})" data-tip="${nf(f.n)} eventos · ${H(f.min)}">«${esc(f.k)}» <b>${H(f.min)}</b></button>`).join('') + `</div>`;
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('.frasec').forEach(b => b.onclick = () => { ST.q = b.dataset.q; $('q').value = b.dataset.q; detalle(window.R); $('detalle').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
+function heatComp(R) {
+  const ms = AV.MES.slice(INI, LMF + 1), L = R.comp.slice(0, 16);
+  $('heatComp').innerHTML = `<div class="legend">Número de eventos que mencionan el componente, por mes.${partNote()}</div>` +
+    heat(L, 360, ms, (x, j) => x.months[INI + j], x => `${x.name} (${nf(x.min / 60)} h)`, (x, j, v) => `${x.name}<br>${AV.MES[INI + j]}: ${v} eventos`, 'n');
+}
+function motivos(R) {
+  const L = R.motivos.slice(0, 12), mx = L.length ? L[0].total : 1, lm = LMF;
+  $('motivos').innerHTML = L.map(m => {
+    const mm = Math.max(...m.months, 1);
+    let sp = `<svg viewBox="0 0 ${(lm - INI + 1) * 8} 22" width="${(lm - INI + 1) * 8}" height="22">`;
+    for (let k = INI; k <= lm; k++) { const h = m.months[k] / mm * 20; sp += `<rect x="${(k - INI) * 8}" y="${21 - h}" width="6" height="${h}" fill="${k >= lm - 2 ? '#F3762A' : '#B9C7D3'}"/>`; }
+    sp += '</svg>';
+    return `<div class="click" data-mot="${esc(m.k)}" style="cursor:pointer;display:grid;grid-template-columns:1fr ${(lm - INI + 1) * 8 + 6}px 70px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)" data-tip="${esc(m.k)}<br>${nf(m.n)} eventos">
+      <div><div style="font-size:12.5px">${esc(motName(m.k))}</div><div style="background:#F1F3F6;height:6px;border-radius:3px;margin-top:3px"><div style="width:${m.total / mx * 100}%;height:6px;border-radius:3px;background:var(--navy)"></div></div></div>
+      <div>${sp}</div><div style="text-align:right;font-weight:600;font-variant-numeric:tabular-nums">${H(m.total)}</div></div>`;
+  }).join('') + `<p class="desc" style="margin-top:8px">Barras pequeñas: tiempo por mes; en naranja, los últimos 3 meses completos.</p>`;
+  $('motivos').querySelectorAll('[data-mot]').forEach(el => el.onclick = () => set({ mot: el.dataset.mot, sub: ST.sub }));
+}
+function turnos(R) {
+  const mx = Math.max(...R.turnos.map(t => t.min), 1), lab = { A: 'Turno A (04–12)', B: 'Turno B (12–20)', C: 'Turno C (20–04)' };
+  let h = R.turnos.map(t => `<div style="display:grid;grid-template-columns:130px 1fr 150px;gap:10px;align-items:center;margin:6px 0"><b style="font-size:13px">${lab[t.t]}</b><div style="background:#F1F3F6;border-radius:4px;height:18px"><div style="width:${t.min / mx * 100}%;height:18px;border-radius:4px;background:var(--navy)"></div></div><div style="font-size:12.5px;text-align:right">${H(t.min)} · ${nf(R.total ? t.min / R.total * 100 : 0)} %</div></div>`).join('');
+  const fm = Math.max(...R.franjas.map(f => f.min), 1), W = 520;
+  let s = `<svg viewBox="0 0 ${W} 170" width="100%">`;
+  R.franjas.forEach((f, i) => {
+    const bw = W / 12, bh = f.min / fm * 120, x = i * bw, t = i < 4 ? 'A' : i < 8 ? 'B' : 'C';
+    s += `<g data-tip="${f.f.replace(' A ', '–')} h · turno ${t}<br>${H(f.min)} · ${f.n} eventos"><rect x="${x + 4}" y="${140 - bh}" width="${bw - 8}" height="${bh}" rx="3" fill="${t === 'A' ? '#032339' : t === 'B' ? '#F3762A' : '#7C8B99'}"/><text x="${x + bw / 2}" y="${136 - bh}" font-size="10" text-anchor="middle" fill="#1B2430">${nf(f.min / 60)}</text><text x="${x + bw / 2}" y="156" font-size="10" text-anchor="middle" fill="#5F6B78">${f.f.slice(0, 2)}</text></g>`;
+  });
+  $('turnos').innerHTML = h + `<h3 style="font-size:13px;color:var(--navy);margin:16px 0 4px">Horas por franja (hora de inicio)</h3><div class="legend"><span><i style="background:#032339"></i>A</span><span><i style="background:#F3762A"></i>B</span><span><i style="background:#7C8B99"></i>C</span></div>` + s + '</svg>';
+}
+function detalle(R) {
+  const q = AV.norm(ST.q || '');
+  let L = R.rows;
+  if (q) { const ws = q.split(/\s+/).filter(Boolean); L = L.filter(r => { const t = AV.norm(r.s + ' ' + r.mo + ' ' + r.c + ' ' + r.m + ' ' + r.ref + ' ' + r.cat); return ws.every(w => t.includes(w)); }); }
+  L = L.slice().sort((a, b) => b.min - a.min);
+  $('qn').textContent = `${nf(L.length)} eventos · ${H(L.reduce((s, r) => s + r.min, 0))}`;
+  $('detalle').innerHTML = `<tr><th>Fecha</th><th>Máquina</th><th>Turno</th><th>Categoría</th><th>Subcategoría</th><th>Motivo</th><th>Referencia</th><th class="num">Min</th><th>Comentario</th></tr>` +
+    L.slice(0, 400).map(r => `<tr><td style="white-space:nowrap">${fecha(r.f)}</td><td>${esc(r.m)}</td><td>${r.bh}</td><td style="font-size:12px;white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[r.cat]};margin-right:4px"></i>${esc(r.cat)}</td><td>${esc(eqName(r.s))}</td><td style="font-size:12px">${esc(motName(r.mo))}</td><td style="font-size:11.5px;color:var(--mut)">${esc(r.ref.split(' · ')[0] || '—')}</td><td class="num"><b>${nf(r.min)}</b></td><td style="font-size:12.5px">${esc(r.c)}</td></tr>`).join('') +
+    (L.length > 400 ? `<tr><td colspan="9" class="empty">Se muestran los 400 más largos. Usa el buscador o los filtros para ver otros.</td></tr>` : '');
+}
+let qt; $('q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { ST.q = e.target.value; detalle(window.R); }, 200); };
+render();
+}
+</script>
+</body>
+</html>

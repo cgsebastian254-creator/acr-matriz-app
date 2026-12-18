@@ -405,7 +405,7 @@ function paginaLogin(mensaje, opciones = {}) {
 // Rutas que no necesitan sesión: la página de ingreso, lo que el navegador
 // necesita para instalar la app, y las que usan su propia clave (agente / Power Automate)
 const RUTAS_PUBLICAS = new Set(['/feeds/envios.xml', '/feeds/archivos-acr.xml', '/feeds/alertas.xml', '/login', '/login/codigo', '/login/verificar', '/login/estado', '/logout', '/manifest.json', '/arbex_logo.png', '/healthz']);
-const RUTAS_CON_TOKEN = new Set(['/api/acrs/push', '/api/state/sync', '/api/alerts/result', '/api/acrs/sharepoint', '/api/acrs/sharepoint-delete']);
+const RUTAS_CON_TOKEN = new Set(['/api/acrs/push', '/api/state/sync', '/api/alerts/result', '/api/acrs/sharepoint', '/api/acrs/sharepoint-delete', '/api/icdelay/push']);
 
 // ---------------------------------------------------------------
 // Tiempo real (SSE)
@@ -916,7 +916,7 @@ function esAdminTecnicos(sesion) {
     return !lista.length || lista.includes(correo);
 }
 
-const BLOCKED_FILES = new Set(['server.js', 'excelScanner.js', 'sync-agent.js', 'storage.js', 'alertas.js', 'mail-ingest.js', 'package.json', 'package-lock.json', '.env', '.gitignore']);
+const BLOCKED_FILES = new Set(['server.js', 'excelScanner.js', 'sync-agent.js', 'storage.js', 'alertas.js', 'mail-ingest.js', 'package.json', 'package-lock.json', '.env', '.gitignore', 'icdelay-plantilla.html']);
 const BLOCKED_DIRS = ['scripts', 'node_modules', '.git', 'lib', 'data'];
 
 const server = http.createServer((req, res) => {
@@ -1116,6 +1116,34 @@ const server = http.createServer((req, res) => {
     }
     if (/^\/api\/(tecnicos|habilidades|360|turnos|acceso-tecnicos)(\/|$)/.test(pathname) && !esAdminTecnicos(sesion) && !(pathname === '/api/tecnicos' && req.method === 'GET')) {
         return sendJson(res, 403, { error: 'No tienes acceso al módulo Técnicos. Pide acceso a un administrador de la matriz de polivalencia.', sinAcceso: true });
+    }
+    // ---------- Análisis ICDelay: el PC corporativo envía los datos cada día; lo ven todos los usuarios ----------
+    if (pathname === '/api/icdelay/push' && req.method === 'POST') {
+        if (!isAgent(req)) return sendJson(res, 401, { error: 'No autorizado' });
+        readBody(req, 40 * 1024 * 1024, async body => {
+            try {
+                const d = JSON.parse(body || 'null');
+                if (!d || !Array.isArray(d.rows) || typeof d.dic !== 'object') throw new Error('Datos de ICDelay inválidos.');
+                const texto = JSON.stringify(d).replace(/</g, '\\u003c');
+                await docs.guardar('icdelay', { datos: texto, filas: d.rows.length, actualizado: new Date().toISOString() });
+                broadcastEvent({ type: 'icdelay_updated' });
+                sendJson(res, 200, { success: true, filas: d.rows.length });
+            } catch (e) { sendJson(res, 400, { error: e.message }); }
+        });
+        return;
+    }
+    if ((pathname === '/icdelay' || pathname === '/icdelay.html') && req.method === 'GET') {
+        const d = docs.obtener('icdelay') || {};
+        fs.readFile(path.join(ROOT_DIR, 'icdelay-plantilla.html'), 'utf8', (err, html) => {
+            if (err) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Falta icdelay-plantilla.html'); }
+            if (!d.datos) {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+                return res.end('<meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">Todavía no hay datos de ICDelay. Llegan con la primera actualización diaria desde el PC de la planta.</p><p style="font-family:sans-serif;padding:0 40px"><a href="/">Volver</a></p>');
+            }
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+            res.end(html.split('/*__DATOS__*/null').join(d.datos));
+        });
+        return;
     }
     // ---------- Presupuesto IFP: el tablero lo ven todos; cargar o restablecer datos, solo administradores ----------
     if (pathname === '/presupuesto' && req.method === 'GET') {
@@ -1646,6 +1674,7 @@ async function arrancar() {
         }
     }
     await docs.cargar('presupuesto', () => ({ estado: null }));
+    await docs.cargar('icdelay', () => ({}));
     await docs.cargar('acr_app', () => ({}));
     await docs.cargar('acr_archivos', () => ({ cola: [] }));
     Object.assign(feedLecturas, await docs.cargar('feed_lecturas', () => ({})));
