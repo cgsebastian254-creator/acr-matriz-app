@@ -1130,13 +1130,16 @@ const server = http.createServer((req, res) => {
                 const doc = { anio, datos: texto, filas: d.rows.length, actualizado: new Date().toISOString() };
                 const actual = docs.obtener('icdelay') || {};
                 const anioActual = anioIcd(actual);
+                const idx = docs.obtener('icdelay_anios', () => ({ anios: [] }));
+                const anios = new Set(idx.anios || []); if (anioActual) anios.add(anioActual); anios.add(anio);
                 if (anio >= anioActual) {
-                    // Año nuevo: el año que terminó queda guardado para la comparación
+                    // Año nuevo: el año que terminó queda guardado aparte (para la comparación y «Todos los años»)
                     if (actual.datos && anioActual && anio > anioActual) await docs.guardar('icdelay_' + anioActual, Object.assign({}, actual, { anio: anioActual }));
                     await docs.guardar('icdelay', doc);
                 } else {
                     await docs.guardar('icdelay_' + anio, doc);
                 }
+                await docs.guardar('icdelay_anios', { anios: [...anios].sort() });
                 broadcastEvent({ type: 'icdelay_updated' });
                 sendJson(res, 200, { success: true, anio, filas: d.rows.length });
             } catch (e) { sendJson(res, 400, { error: e.message }); }
@@ -1144,18 +1147,33 @@ const server = http.createServer((req, res) => {
         return;
     }
     if ((pathname === '/icdelay' || pathname === '/icdelay.html') && req.method === 'GET') {
-        const d = docs.obtener('icdelay') || {};
+        const principal = docs.obtener('icdelay') || {};
         fs.readFile(path.join(ROOT_DIR, 'icdelay-plantilla.html'), 'utf8', async (err, html) => {
             if (err) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Falta icdelay-plantilla.html'); }
-            if (!d.datos) {
+            if (!principal.datos) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
                 return res.end('<meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">Todavía no hay datos de ICDelay. Llegan con la primera actualización diaria desde el PC de la planta.</p><p style="font-family:sans-serif;padding:0 40px"><a href="/">Volver</a></p>');
             }
-            let prev = null;
-            const anio = anioIcd(d);
-            try { if (anio) prev = await docs.leerUnaVez('icdelay_' + (anio - 1)); } catch (e) { prev = null; }
+            const ultimo = anioIcd(principal);
+            const idx = docs.obtener('icdelay_anios', () => ({ anios: [] }));
+            const disponibles = [...new Set([...(idx.anios || []), ultimo])].filter(Boolean).sort();
+            const leer = async a => { if (a === ultimo) return principal; try { return await docs.leerUnaVez('icdelay_' + a); } catch (e) { return null; } };
+            const pedido = String(parsedUrl.searchParams.get('anio') || '');
+            const modo = pedido === 'todos' ? 'todos' : (disponibles.includes(+pedido) ? String(+pedido) : String(ultimo));
+            let datos = principal, prev = null, otros = [];
+            if (modo === 'todos') {
+                for (const a of disponibles) { if (a === ultimo) continue; const x = await leer(a); if (x && x.datos) otros.push(x.datos); }
+            } else {
+                datos = (await leer(+modo)) || principal;
+                prev = await leer(anioIcd(datos) - 1);
+            }
+            const info = JSON.stringify({ disponibles, modo });
+            const salida = html.split('/*__DATOS__*/null').join(datos.datos)
+                .split('/*__DATOS_PREV__*/null').join(prev && prev.datos ? prev.datos : 'null')
+                .split('/*__ANIOS__*/null').join(info)
+                .split('/*__OTROS__*/null').join(otros.length ? '[' + otros.join(',') + ']' : 'null');
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-            res.end(html.split('/*__DATOS__*/null').join(d.datos).split('/*__DATOS_PREV__*/null').join(prev && prev.datos ? prev.datos : 'null'));
+            res.end(salida);
         });
         return;
     }
@@ -1689,6 +1707,7 @@ async function arrancar() {
     }
     await docs.cargar('presupuesto', () => ({ estado: null }));
     await docs.cargar('icdelay', () => ({}));
+    await docs.cargar('icdelay_anios', () => ({ anios: [] }));
     await docs.cargar('acr_app', () => ({}));
     await docs.cargar('acr_archivos', () => ({ cola: [] }));
     Object.assign(feedLecturas, await docs.cargar('feed_lecturas', () => ({})));

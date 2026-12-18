@@ -90,8 +90,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     <h1 id="titulo">Análisis de paradas ICDelay</h1>
     <div class="sub" id="rango"></div>
   </div>
+  <a id="volver" href="/" style="display:none;margin-left:auto;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:18px;padding:7px 16px;text-decoration:none;font-size:14px;font-weight:600">← Volver a los módulos</a>
 </header>
 <div class="filters">
+  <div class="row" id="rowAnio" style="display:none"><span class="lbl">Año</span><div class="chips" id="fAnio"></div></div>
   <div class="row"><span class="lbl">Área</span><div class="chips" id="fArea"></div></div>
   <div class="row" id="rowMaq"><span class="lbl">Máquina</span><div class="chips" id="fMaq"></div></div>
   <div class="row"><span class="lbl">Categoría</span><div class="chips" id="fCat"></div></div>
@@ -221,8 +223,24 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   let T0 = Date.UTC(2026, 0, 5); // lunes de la semana del 1 de enero (se ajusta con los datos)
   const dayOf = f => Math.round((Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10)) - T0) / 864e5);
-  const dateOf = i => { const d = new Date(T0 + i * 864e5); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
-  const monthOf = i => new Date(T0 + i * 864e5).getUTCMonth();
+  let Y0 = 2026, NM = 12; // primer año de los datos y número de meses (más de 12 cuando se ven varios años)
+  const dateOf = i => { const d = new Date(T0 + i * 864e5); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()] + (NM > 12 ? ' ' + String(d.getUTCFullYear()).slice(2) : ''); };
+  const monthOf = i => { const d = new Date(T0 + i * 864e5); return (d.getUTCFullYear() - Y0) * 12 + d.getUTCMonth(); };
+  // Junta varios años de datos crudos en uno solo (para la vista «Todos los años»)
+  function mergeRaw(list) {
+    list = list.filter(x => x && x.rows && x.dic).sort((a, b) => a.anio - b.anio);
+    if (list.length < 2) return list[0] || null;
+    const keys = ['fecha', 'maq', 'franja', 'cat', 'sub', 'mot', 'com', 'ref'], dic = {}, ix = {};
+    keys.forEach(k => { dic[k] = []; ix[k] = new Map(); });
+    const id = (k, v) => { if (!ix[k].has(v)) { ix[k].set(v, dic[k].length); dic[k].push(v); } return ix[k].get(v); };
+    const rows = [];
+    list.forEach(X => X.rows.forEach(r => {
+      const [fi, mi, fri, ci, si, moi, min, comi, pli, refi, prod] = r, z = X.dic;
+      rows.push([id('fecha', z.fecha[fi]), id('maq', z.maq[mi]), id('franja', z.franja[fri]), id('cat', z.cat[ci]), id('sub', z.sub[si]), id('mot', z.mot[moi]), min,
+        comi >= 0 ? id('com', z.com[comi]) : -1, X.anio + '-' + pli, id('ref', z.ref[refi]), prod]);
+    }));
+    return { anio: list[0].anio, anioFin: list[list.length - 1].anio, generado: list[list.length - 1].generado, dic, rows };
+  }
 
   // Áreas de la planta: el análisis se ve por área (nunca toda la planta junta)
   const AREAS = { 'TM': ['TM'], 'Conversión': ['Sincro 1', 'Sincro 2', 'Forte', 'Futura'], 'Doblados': ['HINN', 'Pocket'] };
@@ -252,7 +270,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
   const refName = r => { r = String(r || '').replace(/\s+/g, ' ').trim(); if (!r || /PROGRAMAD/i.test(r)) return ''; const m = r.match(/(\d{8})/); if (!m) return r; return m[1] + ' · ' + r.slice(m.index + 8).replace(/^[\s-]+|[\s-]+$/g, ''); };
   function fromRaw(X) {
     const dz = X.dic, y0 = Date.UTC(X.anio, 0, 1), dow = (new Date(y0).getUTCDay() + 6) % 7;
-    T0 = y0 - dow * 864e5;
+    T0 = y0 - dow * 864e5; Y0 = X.anio;
     const pls = new Map(), rows = [];
     X.rows.forEach(r => {
       const [fi, mi, fri, ci, si, moi, min, comi, pli, refi, prod] = r;
@@ -276,7 +294,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     D.r_min = rows.map(r => Math.round(r.min * 10) / 10);
     const cu = [...new Set(rows.map(r => r.c).filter(Boolean))], ci = new Map(cu.map((c, i) => [c, i]));
     D.coms = cu; D.r_com = rows.map(r => r.c ? ci.get(r.c) : -1);
-    D.anio = X.anio; D.generado = X.generado;
+    D.anio = X.anio; D.anioFin = X.anioFin || X.anio; D.generado = X.generado;
     return D;
   }
 
@@ -291,7 +309,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
         s: D.subs[D.r_sub[i]], mo: D.mots[D.r_mot[i]], min: D.r_min[i], c, k, tm, nc: c ? n : '', f: '' };
     });
     rows.forEach(r => { const dt = new Date(T0 + r.d * 864e5); r.f = dt.toISOString().slice(0, 10); });
-    const first = Math.min(...pl.map(p => p.d)), last = Math.max(...pl.map(p => p.d));
+    let first = Infinity, last = -Infinity; pl.forEach(p => { if (p.d < first) first = p.d; if (p.d > last) last = p.d; });
+    NM = Math.max(12, monthOf(last) + 1);
     // Eventos de cambio de grado: C = categoría «Cambios de grado»; P = No programado por cambio de grado
     const cgRows = rows.filter(r => r.cat === 'Cambio de grado' || (r.cat === 'No programado' && /CAMBIO DE GRADO/i.test(r.mo)));
     const byM = new Map(); cgRows.forEach(r => { const cl = r.cat === 'Cambio de grado' ? 'C' : 'P'; const k = r.m + '|' + cl; if (!byM.has(k)) byM.set(k, []); byM.get(k).push(r); });
@@ -320,7 +339,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
         (rIdx.get(e.m + '|' + (e.s1 + k)) || []).forEach(r => { e.despues.push(r); if (!r.post) r.post = e; });
       }
     });
-    return { rows, pl, first, last, maquinas: D.maquinas, cg, refs: D.refs.filter(Boolean), anio: D.anio || new Date(T0 + 7 * 864e5).getUTCFullYear(), generado: D.generado || '' };
+    return { rows, pl, first, last, maquinas: D.maquinas, cg, refs: D.refs.filter(Boolean), anio: D.anio || new Date(T0 + 7 * 864e5).getUTCFullYear(), anioFin: D.anioFin || D.anio, generado: D.generado || '' };
   }
 
   // Serie semanal con exposición en días (la última semana puede estar incompleta)
@@ -434,7 +453,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     R.runMin = plSel.reduce((x, p) => x + p.run, 0);
     // Panorama por categoría (ignora el filtro de categoría, subcategoría y motivo)
     const base = P.rows.filter(r => enSel(r.m, maq) && (!F.ref || r.ref === F.ref));
-    R.porCat = CATORD.map(c => { const rs = base.filter(r => r.cat === c); const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); return { c, min: sum(rs), n: rs.length, months }; }).filter(x => x.n);
+    R.porCat = CATORD.map(c => { const rs = base.filter(r => r.cat === c); const months = new Array(NM).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); return { c, min: sum(rs), n: rs.length, months }; }).filter(x => x.n);
     R.catMaq = [...groupBy(base.filter(r => r.cat !== 'No programado'), r => r.m).entries()].map(([m, rs]) => ({ m, total: sum(rs), cats: CATORD.map(c => sum(rs.filter(r => r.cat === c))) })).sort((a, b) => b.total - a.total);
     R.runMaq = {}; P.pl.forEach(p => { if (!F.ref || p.ref === F.ref) R.runMaq[p.m] = (R.runMaq[p.m] || 0) + p.run; });
     R.cats = CATORD;
@@ -463,7 +482,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     R.equipos = [...eq.entries()].map(([k, rs]) => {
       const [m, s, cat] = k.split('|');
       const e = { m, s, cat, rows: rs, total: sum(rs), n: rs.length };
-      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); e.months = months;
+      const months = new Array(NM).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min); e.months = months;
       // repetición: % de averías seguidas de otra del mismo equipo en <=2 días
       const ds = rs.map(r => r.d).sort((a, b) => a - b); let rep = 0;
       for (let i = 1; i < ds.length; i++) if (ds[i] - ds[i - 1] <= 2) rep++;
@@ -490,13 +509,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     }).sort((a, b) => b.total - a.total);
 
     // Componentes por mes
-    const cm = COMP.map(() => new Array(12).fill(0)), cmin = new Array(COMP.length).fill(0);
+    const cm = COMP.map(() => new Array(NM).fill(0)), cmin = new Array(COMP.length).fill(0);
     rows.forEach(r => r.k.forEach(j => { cm[j][monthOf(r.d)]++; cmin[j] += r.min; }));
     R.comp = COMP.map((p, j) => ({ name: p[0], months: cm[j], n: cm[j].reduce((a, b) => a + b, 0), min: cmin[j] })).filter(x => x.n > 0).sort((a, b) => b.min - a.min);
 
     // Motivos con tendencia (primer semestre vs últimos meses)
     R.motivos = [...groupBy(rows, r => r.mo).entries()].map(([k, rs]) => {
-      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
+      const months = new Array(NM).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
       return { k, total: sum(rs), n: rs.length, months };
     }).sort((a, b) => b.total - a.total);
 
@@ -517,8 +536,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     const ev = P.cg.filter(e => enSel(e.m, maq) && (!F.ref || e.de === F.ref || e.a === F.ref));
     const C = ev.filter(e => e.cl === 'C'), Pp = ev.filter(e => e.cl === 'P');
     const s = a => a.reduce((x, e) => x + e.min, 0);
-    const months = new Array(12).fill(0).map(() => ({ C: 0, P: 0 }));
-    const nMes = new Array(12).fill(0);
+    const months = new Array(NM).fill(0).map(() => ({ C: 0, P: 0 }));
+    const nMes = new Array(NM).fill(0);
     ev.forEach(e => { months[monthOf(e.d)][e.cl] += e.min; if (e.cl === 'C') nMes[monthOf(e.d)]++; });
     const porMaq = [...groupBy(ev, e => e.m).entries()].map(([m, es]) => {
       const c = es.filter(e => e.cl === 'C'), p = es.filter(e => e.cl === 'P');
@@ -575,7 +594,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     const cut = last - 90;
     T.temas = TEMAS.map((q, j) => {
       const rs = con.filter(r => r.tm.includes(j)); if (!rs.length) return null;
-      const months = new Array(12).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
+      const months = new Array(NM).fill(0); rs.forEach(r => months[monthOf(r.d)] += r.min);
       const donde = [...groupBy(rs, r => r.m + ' · ' + r.s).entries()].map(([k, x]) => ({ k, min: sum(x), n: x.length })).sort((a, b) => b.min - a.min).slice(0, 4);
       const motivos = [...groupBy(rs, r => r.mo).entries()].map(([k, x]) => ({ k, min: sum(x) })).sort((a, b) => b.min - a.min).slice(0, 3);
       const vistos = new Set(), citas = [];
@@ -601,15 +620,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FFF8F2}
     return T;
   }
 
-  const api = { AREAS, enSel, esArea, lite, prepare, analyze, filtrar, catOk, CATORD, COMP, TEMAS, MES, dateOf, monthOf, norm, t0: () => T0 };
+  const api = { AREAS, enSel, esArea, lite, mergeRaw, nm: () => NM, prepare, analyze, filtrar, catOk, CATORD, COMP, TEMAS, MES, dateOf, monthOf, norm, t0: () => T0 };
   if (typeof module !== 'undefined') module.exports = api; else root.AV = api;
 })(this);
 </script>
 <script>
 {
-const DATA = /*__DATOS__*/null;
+const DATA0 = /*__DATOS__*/null;
 const PREV = /*__DATOS_PREV__*/null;
+const ANIOS = /*__ANIOS__*/null; // { disponibles: [2025, 2026], modo: '2026' | 'todos' } cuando lo sirve la app
+const OTROS = /*__OTROS__*/null; // en «todos»: los demás años
+const TODOS = !!(ANIOS && ANIOS.modo === 'todos');
+const DATA = TODOS ? AV.mergeRaw([DATA0, ...(OTROS || [])]) : DATA0;
 const P = AV.prepare(DATA);
+const MULTI = P.anioFin > P.anio;
+const ML = m => AV.MES[((m % 12) + 12) % 12] + (MULTI ? ' ' + String(P.anio + Math.floor(m / 12)).slice(2) : '');
 const ST = { maq: 'Conversión', cat: 'Todas', sub: '', mot: '', ref: '', mom: 'Todas', q: '' };
 if (!DATA) document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">Esta es la plantilla: el script de actualización diaria le agrega los datos.</p>';
 const COL = { 'Avería mecánica': '#1F5FAD', 'Avería eléctrica': '#F3762A', 'Paradas menores': '#0E9F8E', 'Pérdidas de velocidad': '#D9A400', 'Cambio de grado': '#032339', 'Cambio de bobina (wipes)': '#8A9BAE', 'Otras': '#C9CFD6', 'No programado': '#DDE2E8' };
@@ -628,21 +653,23 @@ const dupCat = (s, cat) => AV.norm(s).slice(0, 7) === AV.norm(cat).slice(0, 7);
 const eqCat = (s, cat) => esc(eqName(s)) + (dupCat(s, cat) ? '' : ' (' + esc(cat.toLowerCase()) + ')');
 const refShort = r => r ? r.replace(' · ', ' ') : '—';
 const cut = (s, n = 140) => s.length > n ? s.slice(0, n).replace(/\s\S*$/, '') + '…' : s;
-const fecha = f => { const [y, m, d] = f.split('-'); return +d + ' ' + AV.MES[+m - 1]; };
+const fecha = f => { const [y, m, d] = f.split('-'); return +d + ' ' + AV.MES[+m - 1] + (MULTI ? ' ' + y.slice(2) : ''); };
 const tip = $('tip');
 function showTip(e, h) { tip.innerHTML = h; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - 340) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; }
 document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (t) showTip(e, t.getAttribute('data-tip')); else tip.style.display = 'none'; });
 document.addEventListener('mousemove', e => { if (tip.style.display === 'block') showTip(e, tip.innerHTML); });
-const LMF = (() => { const d = new Date(AV.t0() + P.last * 864e5); return d.getUTCDate() >= 20 ? d.getUTCMonth() : d.getUTCMonth() - 1; })();
+const LMF = (() => { const d = new Date(AV.t0() + P.last * 864e5); return d.getUTCDate() >= 20 ? AV.monthOf(P.last) : AV.monthOf(P.last) - 1; })();
 const MPART = LMF < AV.monthOf(P.last);
 const INI = Math.max(0, AV.monthOf(P.first));
-const partNote = () => MPART ? ` ${cap(AV.MES[LMF + 1])} no se muestra porque aún va incompleto.` : '';
+const MSL = () => { const a = []; for (let m = INI; m <= LMF; m++) a.push(ML(m)); return a; };
+const partNote = () => MPART ? ` ${cap(ML(LMF + 1))} no se muestra porque aún va incompleto.` : '';
 
-$('titulo').textContent = 'Análisis de paradas ICDelay · ' + P.anio;
-$('rango').textContent = 'Acumulado ' + P.anio + ' · del ' + AV.dateOf(P.first) + ' al ' + AV.dateOf(P.last) + ' · ' + nf(P.rows.length) + ' paradas · por área: TM, Conversión y Doblados' + (P.generado ? ' · actualizado ' + P.generado : '');
+const ANIOTXT = MULTI ? P.anio + '–' + P.anioFin : String(P.anio);
+$('titulo').textContent = 'Análisis de paradas ICDelay · ' + ANIOTXT;
+$('rango').textContent = 'Acumulado ' + ANIOTXT + ' · del ' + AV.dateOf(P.first) + ' al ' + AV.dateOf(P.last) + ' · ' + nf(P.rows.length) + ' paradas · por área: TM, Conversión y Doblados' + (P.generado ? ' · actualizado ' + P.generado : '');
 const totM = m => P.rows.filter(r => r.m === m && r.cat !== 'No programado').reduce((s, r) => s + r.min, 0);
 const AREAS = AV.AREAS, areaDe = s => AREAS[s] ? s : Object.keys(AREAS).find(a => AREAS[a].includes(s)) || 'Conversión';
-const LPREV = AV.lite(PREV);
+const LPREV = TODOS ? null : AV.lite(PREV);
 const cats = ['Todas', 'Averías', ...AV.CATORD];
 function chips(el, opts, key, labels) {
   $(el).innerHTML = opts.map(o => `<button class="chip${ST[key] === o ? ' on' : ''}" data-v="${esc(o)}">${esc(labels && labels[o] ? labels[o] : o)}</button>`).join('');
@@ -670,6 +697,13 @@ $('fMot').onchange = e => set({ mot: e.target.value });
 $('fRef').onchange = e => set({ ref: e.target.value });
 $('reset').onclick = () => set({ maq: areaDe(ST.maq), cat: 'Todas', sub: '', mot: '', ref: '' });
 
+if (ANIOS && location.protocol.startsWith('http')) {
+  $('rowAnio').style.display = '';
+  $('volver').style.display = '';
+  const ops = ['todos', ...ANIOS.disponibles.map(String)];
+  $('fAnio').innerHTML = ops.map(o => `<button class="chip${String(ANIOS.modo) === o ? ' on' : ''}" data-v="${o}">${o === 'todos' ? 'Todos los años' : o}</button>`).join('');
+  $('fAnio').querySelectorAll('.chip').forEach(b => b.onclick = () => { location.href = '/icdelay?anio=' + b.dataset.v; });
+}
 function render() {
   const ar = areaDe(ST.maq);
   chips('fArea', Object.keys(AREAS), 'maq');
@@ -695,7 +729,7 @@ function kpis(R) {
     [nf(R.n), 'Eventos registrados'],
     [nf(R.total / 60 / R.days, 1) + ' <small>h/día</small>', 'Promedio por día'],
     [nf(R.n ? R.total / R.n : 0) + ' <small>min</small>', 'Duración promedio por evento'],
-    [`<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${nf(Math.abs(dv))} %</span>`, 'Últimas 4 semanas vs. promedio del año (' + H(last4) + '/sem vs ' + H(prev) + '/sem)', 1],
+    [`<span class="${dv > 0 ? 'up' : 'down'}">${dv > 0 ? '▲' : '▼'} ${nf(Math.abs(dv))} %</span>`, 'Últimas 4 semanas vs. promedio ' + (MULTI ? 'del periodo' : 'del año') + ' (' + H(last4) + '/sem vs ' + H(prev) + '/sem)', 1],
   ].map(k => `<div class="kpi${k[2] ? ' hl' : ''}"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
 }
 
@@ -705,7 +739,7 @@ function frases(R) {
   // 0. Panorama
   if (ST.cat === 'Todas' && !ST.sub && !ST.mot) {
     const pc = R.porCat.filter(c => c.c !== 'No programado').sort((a, b) => b.min - a.min), tot = pc.reduce((s, c) => s + c.min, 0);
-    if (pc.length > 1) F.push(['', '🧭', `<b>${cap(sel)}${ST.ref ? ' con la referencia ' + esc(refShort(ST.ref)) : ''} pierde ${H(tot)} en el año (sin contar lo no programado).</b> ${pc.slice(0, 3).map(c => `${c.c.toLowerCase()} ${nf(c.min / tot * 100)} %`).join(', ')}. Las averías, que son lo que ve mantenimiento, son el ${nf(pc.filter(c => c.c.startsWith('Avería')).reduce((s, c) => s + c.min, 0) / tot * 100)} %.`]);
+    if (pc.length > 1) F.push(['', '🧭', `<b>${cap(sel)}${ST.ref ? ' con la referencia ' + esc(refShort(ST.ref)) : ''} pierde ${H(tot)} ${MULTI ? "en " + ANIOTXT : "en el año"} (sin contar lo no programado).</b> ${pc.slice(0, 3).map(c => `${c.c.toLowerCase()} ${nf(c.min / tot * 100)} %`).join(', ')}. Las averías, que son lo que ve mantenimiento, son el ${nf(pc.filter(c => c.c.startsWith('Avería')).reduce((s, c) => s + c.min, 0) / tot * 100)} %.`]);
   }
   const c = R.cambio;
   if (c) {
@@ -756,7 +790,8 @@ function frases(R) {
 // ---------- Comparación con el año anterior ----------
 function compSec() {
   const el = $('comp');
-  if (!LPREV) { el.innerHTML = '<p class="desc">Todavía no se ha cargado el año ' + (P.anio - 1) + '. Se carga una sola vez corriendo el script de actualización con <b>-Anio ' + (P.anio - 1) + '</b>.</p>'; return; }
+  $('secComp').style.display = LPREV ? '' : 'none';
+  if (!LPREV) return;
   const ok = r => AV.enSel(r.m, ST.maq) && AV.catOk(r.cat, ST.cat) && (!ST.sub || r.s === ST.sub) && (!ST.mot || r.mo === ST.mot) && (!ST.ref || r.ref === ST.ref);
   const maqsSel = AREAS[ST.maq] || [ST.maq];
   const cur = new Array(12).fill(0), prv = new Array(12).fill(0), runC = new Array(12).fill(0), runP = new Array(12).fill(0);
@@ -772,7 +807,7 @@ function compSec() {
   const tc = rango.reduce((s, m) => s + cur[m], 0), tp = rango.reduce((s, m) => s + prv[m], 0);
   const rc = rango.reduce((s, m) => s + runC[m], 0), rp = rango.reduce((s, m) => s + runP[m], 0);
   const pc = rc ? tc / rc * 100 : 0, pp = rp ? tp / rp * 100 : 0;
-  const dv = tp ? (tc / tp - 1) * 100 : 0, periodo = AV.MES[INI] + '–' + AV.MES[LMF];
+  const dv = tp ? (tc / tp - 1) * 100 : 0, periodo = ML(INI) + '–' + ML(LMF);
   const flecha = (d, inv) => `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${nf(Math.abs(d))} %</span>`;
   let h = `<div class="kpis" style="margin-bottom:16px">` + [
     [H(tc), 'Perdido en ' + P.anio + ' (' + periodo + ')'],
@@ -784,9 +819,9 @@ function compSec() {
   h += `<div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px">Horas perdidas por mes <span style="display:inline-block;width:10px;height:10px;background:${C1};margin:0 4px 0 12px"></span>${LPREV.anio} <span style="display:inline-block;width:10px;height:10px;background:${C2};margin:0 4px 0 12px"></span>${P.anio}</div>`;
   h += `<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px;align-items:end;height:190px">` + ms.map(m => {
     const tiene = m >= INI && m <= LMF;
-    const tipTxt = `${AV.MES[m]}: ${LPREV.anio} ${H(prv[m])}${conPct && runP[m] ? ' (' + nf(prv[m] / runP[m] * 100, 1) + ' %)' : ''}<br>${P.anio} ${tiene ? H(cur[m]) + (conPct && runC[m] ? ' (' + nf(cur[m] / runC[m] * 100, 1) + ' %)' : '') : 'sin mes completo'}`;
+    const tipTxt = `${ML(m)}: ${LPREV.anio} ${H(prv[m])}${conPct && runP[m] ? ' (' + nf(prv[m] / runP[m] * 100, 1) + ' %)' : ''}<br>${P.anio} ${tiene ? H(cur[m]) + (conPct && runC[m] ? ' (' + nf(cur[m] / runC[m] * 100, 1) + ' %)' : '') : 'sin mes completo'}`;
     return `<div style="display:flex;gap:2px;align-items:flex-end;height:100%" data-tip="${tipTxt}"><div style="flex:1;height:${prv[m] / mx * 170}px;background:${C1}"></div><div style="flex:1;height:${tiene ? cur[m] / mx * 170 : 0}px;background:${C2}"></div></div>`;
-  }).join('') + `</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${AV.MES[m]}</span>`).join('')}</div>`;
+  }).join('') + `</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:8px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${ML(m)}</span>`).join('')}</div>`;
   h += `<p class="desc" style="margin-top:6px">${LPREV.anio} completo: ${H(prv.reduce((a, b) => a + b, 0))}.${partNote()}</p>`;
   if (maqsSel.length > 1) {
     h += `<h3 style="font-size:14px;color:var(--navy);margin:18px 0 8px">Por máquina (${periodo})</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th><th class="num">${LPREV.anio}</th><th class="num">${P.anio}</th><th class="num">Cambio</th>${conPct ? `<th class="num">% prog. ${LPREV.anio}</th><th class="num">% prog. ${P.anio}</th>` : ''}</tr>` +
@@ -808,8 +843,8 @@ function panorama(R) {
   const ms = []; for (let m = INI; m <= LMF; m++) ms.push(m);
   const pcs = pc.filter(c => c.c !== 'No programado'), mm = Math.max(...ms.map(m => pcs.reduce((s, c) => s + c.months[m], 0)), 1);
   h += `<div><div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:6px">Horas perdidas por mes (sin no programado)</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;align-items:end;height:180px">` +
-    ms.map(m => { const t = pcs.reduce((s, c) => s + c.months[m], 0); return `<div style="display:flex;flex-direction:column-reverse;height:100%" data-tip="${AV.MES[m]}: ${H(t)}<br>${pcs.map(c => esc(c.c) + ': ' + H(c.months[m])).join('<br>')}">` + pcs.map(c => `<div style="height:${c.months[m] / mm * 160}px;background:${COL[c.c]}"></div>`).join('') + `<div style="font-size:10px;text-align:center;color:var(--mut);margin-bottom:2px">${nf(t / 60)}</div></div>`; }).join('') +
-    `</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${AV.MES[m]}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p></div></div>`;
+    ms.map(m => { const t = pcs.reduce((s, c) => s + c.months[m], 0); return `<div style="display:flex;flex-direction:column-reverse;height:100%" data-tip="${ML(m)}: ${H(t)}<br>${pcs.map(c => esc(c.c) + ': ' + H(c.months[m])).join('<br>')}">` + pcs.map(c => `<div style="height:${c.months[m] / mm * 160}px;background:${COL[c.c]}"></div>`).join('') + `<div style="font-size:10px;text-align:center;color:var(--mut);margin-bottom:2px">${nf(t / 60)}</div></div>`; }).join('') +
+    `</div><div style="display:grid;grid-template-columns:repeat(${ms.length},1fr);gap:5px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${ms.map(m => `<span>${ML(m)}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p></div></div>`;
   // máquinas × categoría
   if (AV.esArea(R.maq)) {
     const cs = AV.CATORD.filter(c => c !== 'No programado');
@@ -837,7 +872,7 @@ function semanal(R) {
     AV.CATORD.forEach((c, j) => { const v = w.bc[i][j] * f; if (!v) return; g += `<rect x="${x + 1}" y="${y(acc + v)}" width="${Math.max(1, bw - 2)}" height="${y(acc) - y(acc + v)}" fill="${COL[c]}"/>`; acc += v; });
     const t = `Semana del ${AV.dateOf(Math.max(d0, R.first))}<br>${nf(m / 60, 1)} h · ${w.cnt[i]} eventos${w.exp[i] < 7 ? '<br>(semana incompleta, escalada a 7 días)' : ''}<br>` + AV.CATORD.map((c, j) => w.bc[i][j] ? esc(c) + ': ' + H(w.bc[i][j]) : '').filter(Boolean).join('<br>');
     s += `<g data-tip="${esc(t)}">${g}<rect x="${x}" y="${pt}" width="${bw}" height="${Hh - pt - pb}" fill="transparent"/></g>`;
-    if (mo !== lastM) { s += `<text x="${x + 2}" y="${Hh - 10}" font-size="11" fill="#5F6B78">${AV.MES[mo]}</text>`; lastM = mo; }
+    if (mo !== lastM) { s += `<text x="${x + 2}" y="${Hh - 10}" font-size="11" fill="#5F6B78">${ML(mo)}</text>`; lastM = mo; }
   });
   const c = R.cambio;
   if (c) {
@@ -872,8 +907,8 @@ function cgSec(R) {
   const ini = INI, lm = LMF, mx = Math.max(...g.months.slice(ini, lm + 1).map(m => m.C + m.P), 1);
   h += `<div class="grid2"><div><h3 style="font-size:14px;color:var(--navy);margin:4px 0 8px">Horas por mes</h3><div class="legend"><span><i style="background:var(--navy)"></i>Cambio de grado</span><span><i style="background:#F8B98F"></i>No programado por cambio de grado</span></div>
     <div style="display:grid;grid-template-columns:repeat(${lm - ini + 1},1fr);gap:6px;align-items:end;height:170px">` +
-    g.months.slice(ini, lm + 1).map((m, j) => `<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%" data-tip="${AV.MES[ini + j]}<br>Cambio de grado: ${H(m.C)} (${g.nMes[ini + j]})<br>No programado: ${H(m.P)}"><div style="font-size:10.5px;text-align:center;color:var(--mut)">${nf((m.C + m.P) / 60)}</div><div style="height:${m.P / mx * 140}px;background:#F8B98F;border-radius:3px 3px 0 0"></div><div style="height:${m.C / mx * 140}px;background:var(--navy)"></div></div>`).join('') +
-    `</div><div style="display:grid;grid-template-columns:repeat(${lm - ini + 1},1fr);gap:6px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${AV.MES.slice(ini, lm + 1).map(m => `<span>${m}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p>${cgNota(g, ini, lm)}</div>`;
+    g.months.slice(ini, lm + 1).map((m, j) => `<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%" data-tip="${ML(ini + j)}<br>Cambio de grado: ${H(m.C)} (${g.nMes[ini + j]})<br>No programado: ${H(m.P)}"><div style="font-size:10.5px;text-align:center;color:var(--mut)">${nf((m.C + m.P) / 60)}</div><div style="height:${m.P / mx * 140}px;background:#F8B98F;border-radius:3px 3px 0 0"></div><div style="height:${m.C / mx * 140}px;background:var(--navy)"></div></div>`).join('') +
+    `</div><div style="display:grid;grid-template-columns:repeat(${lm - ini + 1},1fr);gap:6px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px">${MSL().map(m => `<span>${m}</span>`).join('')}</div><p class="desc" style="margin-top:6px">${partNote()}</p>${cgNota(g, ini, lm)}</div>`;
   const mm = Math.max(...g.motivos.map(m => m.min), 1);
   h += `<div><h3 style="font-size:14px;color:var(--navy);margin:4px 0 8px">¿En qué se va el tiempo?</h3>` + g.motivos.slice(0, 9).map(m => `<div style="display:grid;grid-template-columns:1fr 140px 80px;gap:8px;align-items:center;margin:5px 0"><div style="font-size:12.5px">${esc(motName(m.k))}</div><div style="background:#F1F3F6;height:10px;border-radius:3px"><div style="width:${m.min / mm * 100}%;height:10px;border-radius:3px;background:${m.cl === 'C' ? 'var(--navy)' : '#F8B98F'}"></div></div><div style="text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums">${H(m.min)} · ${m.n}</div></div>`).join('') + `</div></div>`;
   h += `<h3 style="font-size:14px;color:var(--navy);margin:20px 0 8px">Por máquina</h3><div class="scroll" style="max-height:none"><table><tr><th>Máquina</th><th class="num">Cambios de grado</th><th class="num">Horas en cambios</th><th class="num">Promedio por cambio</th><th class="num">No programado por cambio de grado</th></tr>` +
@@ -913,7 +948,7 @@ function cambios(R) {
     return `<div class="card ${up ? 'upc' : 'dnc'}" data-eq="${esc(e.s)}" data-m="${esc(e.m)}">
       <div class="t">${up ? '▲' : '▼'} ${esc(eqName(e.s))}</div><div class="m">${esc(e.m)} · ${esc(e.cat.toLowerCase())} · ${up ? 'empeoró' : 'mejoró'} desde la semana del ${AV.dateOf(c.dSplit)}</div>
       <div class="big"><div>Antes<b>${H(c.A.perWeek)}/sem</b>${cada(c.A.every)}</div><div>Después<b class="${up ? 'up' : 'down'}">${H(c.B.perWeek)}/sem</b>${cada(c.B.every)}</div><div>Total año<b>${H(e.total)}</b>${nf(e.n)} eventos</div></div>
-      ${sp}<div style="display:grid;grid-template-columns:repeat(${lm + 1},1fr);font-size:10px;color:#8A96A3;text-align:center">${AV.MES.slice(0, lm + 1).map(m => `<span>${m}</span>`).join('')}</div>
+      ${sp}<div style="display:grid;grid-template-columns:repeat(${lm + 1},1fr);font-size:10px;color:#8A96A3;text-align:center">${Array.from({ length: lm + 1 }, (_, k) => ML(k)).map(m => `<span>${m}</span>`).join('')}</div>
       ${e.trig ? `<div class="ev"><b>Arrancó con</b> (${fecha(e.trig.f)}, ${Mi(e.trig.min)}): <q>${esc(cut(e.trig.c || motName(e.trig.mo), 160))}</q></div>` : ''}
       ${e.comp && e.comp.length ? `<div style="margin-top:6px;font-size:12px">Empezó a repetirse: ${e.comp.slice(0, 3).map(x => `<span class="tag" data-tip="Menciones por mes, antes → después (${x.a} → ${x.b} en total)">${esc(x.name)} ${nf(x.ra, 1)}→${nf(x.rb, 1)}/mes</span>`).join('')}</div>` : ''}
     </div>`;
@@ -947,15 +982,15 @@ function heat(rows, labelW, cols, val, txt, tipf, marks) {
   return s + '</svg>';
 }
 function heatEq(R) {
-  const ms = AV.MES.slice(INI, LMF + 1), L = R.equipos.slice(0, 15);
+  const ms = MSL(), L = R.equipos.slice(0, 15);
   $('heatEq').innerHTML = `<div class="legend">Horas por mes (el número dentro de la celda está en horas).${partNote()}</div>` +
     heat(L, 360, ms, (e, j) => e.months[INI + j], e => (AV.esArea(R.maq) ? e.m + ' · ' : '') + eqName(e.s).slice(0, 30) + (ST.cat === 'Todas' ? ' (' + e.cat.split(' ')[0].toLowerCase() + ')' : ''),
-      (e, j, v) => `${eqName(e.s)} (${e.m}, ${e.cat.toLowerCase()})<br>${AV.MES[INI + j]}: ${Mi(v)}`, (e, j) => e.dir === 'up' && AV.monthOf(e.cambio.dSplit) === INI + j);
+      (e, j, v) => `${eqName(e.s)} (${e.m}, ${e.cat.toLowerCase()})<br>${ML(INI + j)}: ${Mi(v)}`, (e, j) => e.dir === 'up' && AV.monthOf(e.cambio.dSplit) === INI + j);
 }
 function tecSec(R) {
   const T = R.tec, el = $('tec');
   if (!T.conN) { el.innerHTML = '<div class="empty">Ningún evento de esta selección tiene comentario.</div>'; return; }
-  const ms = AV.MES.slice(INI, LMF + 1);
+  const ms = MSL();
   let h = `<div class="frase" style="margin-bottom:14px"><span class="ic">📝</span><div><b>${nf(T.conN)} de ${nf(T.n)} eventos tienen comentario (${nf(T.conN / T.n * 100)} %)</b>, que suman ${H(T.conMin)} de ${H(T.min)} (${nf(T.min ? T.conMin / T.min * 100 : 0)} % del tiempo). Lo que sigue se basa en esos comentarios.${T.conN / T.n < 0.5 ? ' Pedir que se comente cada parada larga haría este análisis más completo.' : ''}</div></div>`;
   const L = T.temas.slice(0, 12), mx = Math.max(...L.map(x => x.min), 1);
   h += '<div class="cards">' + L.map(x => {
@@ -981,7 +1016,7 @@ function tecSec(R) {
   }).join('') + '</div>';
   // mapa de calor de temas
   h += `<h3 style="font-size:14px;color:var(--navy);margin:22px 0 8px">Temas mes a mes (horas)</h3><div class="legend">Horas de los eventos que mencionan cada tema, por mes.${partNote()}</div>` +
-    heat(T.temas.slice(0, 16), 380, ms, (x, j) => x.months[INI + j], x => x.name.length > 44 ? x.name.slice(0, 43) + '…' : x.name, (x, j, v) => `${x.name}<br>${AV.MES[INI + j]}: ${Mi(v)}`);
+    heat(T.temas.slice(0, 16), 380, ms, (x, j) => x.months[INI + j], x => x.name.length > 44 ? x.name.slice(0, 43) + '…' : x.name, (x, j, v) => `${x.name}<br>${ML(INI + j)}: ${Mi(v)}`);
   // frases
   if (T.frases.length) {
     const fm = T.frases[0].min;
@@ -993,9 +1028,9 @@ function tecSec(R) {
 }
 
 function heatComp(R) {
-  const ms = AV.MES.slice(INI, LMF + 1), L = R.comp.slice(0, 16);
+  const ms = MSL(), L = R.comp.slice(0, 16);
   $('heatComp').innerHTML = `<div class="legend">Número de eventos que mencionan el componente, por mes.${partNote()}</div>` +
-    heat(L, 360, ms, (x, j) => x.months[INI + j], x => `${x.name} (${nf(x.min / 60)} h)`, (x, j, v) => `${x.name}<br>${AV.MES[INI + j]}: ${v} eventos`, 'n');
+    heat(L, 360, ms, (x, j) => x.months[INI + j], x => `${x.name} (${nf(x.min / 60)} h)`, (x, j, v) => `${x.name}<br>${ML(INI + j)}: ${v} eventos`, 'n');
 }
 function motivos(R) {
   const L = R.motivos.slice(0, 12), mx = L.length ? L[0].total : 1, lm = LMF;
